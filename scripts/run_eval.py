@@ -22,12 +22,15 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from nmr.data.schema import load_records  # noqa: E402
 from nmr.eval.evaluate import evaluate  # noqa: E402
-from nmr.models.baselines import MODELS  # noqa: E402
+from nmr.registry import discover, get_model  # noqa: E402
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--model", default="peak_retrieval", choices=sorted(MODELS))
+    parser.add_argument("--model", default="peak_retrieval",
+                        help="any registered model; --list shows them")
+    parser.add_argument("--list", action="store_true",
+                        help="list the registered models and exit")
     parser.add_argument("--train", nargs="*",
                         default=["data/processed/train_experimental.parquet"])
     parser.add_argument("--test", default="data/processed/test_experimental.parquet")
@@ -37,6 +40,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--param", nargs="*", default=[],
                         help="model hyperparameters, as name=value")
     args = parser.parse_args(argv)
+
+    registry = discover()
+    if args.list:
+        for name, cls in sorted(registry.items()):
+            print(f"{name:32s} {getattr(cls, 'family', '?'):20s} "
+                  f"{cls.input_representation} -> {cls.output_representation}")
+        return 0
 
     params = {}
     for item in args.param:
@@ -56,7 +66,7 @@ def main(argv: list[str] | None = None) -> int:
         test_records = test_records[: args.limit]
 
     print(f"{len(train_records)} training spectra, {len(test_records)} test spectra")
-    model = MODELS[args.model](**params)
+    model = get_model(args.model)(**params)
     started = time.time()
     model.fit(train_records)
     print(f"fitted in {time.time() - started:.1f}s")

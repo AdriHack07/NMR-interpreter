@@ -1,6 +1,7 @@
 data/raw/
 data/processed/
 results/[0-9a-z]*-20*.json
+src/nmr/models/experiments/
 __pycache__/
 *.pyc
 .venv/

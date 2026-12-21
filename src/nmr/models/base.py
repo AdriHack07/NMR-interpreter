@@ -29,6 +29,7 @@ class Model(Protocol):
     # Which representations this model used, for the leaderboard's niche grid.
     input_representation: str
     output_representation: str
+    family: str
 
     def fit(self, records: Iterable[Record]) -> "Model":
         ...
@@ -43,6 +44,9 @@ class BaseModel:
     name = "base"
     input_representation = "peak_set"
     output_representation = "smiles"
+    family = "unspecified"
+    #: Optional hyperparameter search space for the inner tuning loop.
+    SEARCH_SPACE: dict[str, tuple] | None = None
 
     def fit(self, records: Iterable[Record]) -> "BaseModel":  # pragma: no cover
         return self
@@ -61,6 +65,7 @@ class BaseModel:
             "name": self.name,
             "input_representation": self.input_representation,
             "output_representation": self.output_representation,
+            "family": self.family,
             "class": type(self).__name__,
         }
 

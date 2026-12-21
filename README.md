@@ -9,6 +9,13 @@ harness does not change, so every result stays comparable.
 
 ```
 src/nmr/
+  agent/                 the research loop
+    researcher.py        Gemini (API key), Antigravity CLI (AI Pro), fallback
+    loop.py              one experiment, start to finish, unattended
+    notebook.py          the lab notebook, leaderboard and niche grid
+    inbox.py             your ideas, and the reports written back to you
+    guardrails.py        what generated code is not allowed to do
+    tuning.py            the inner hyperparameter loop
   data/schema.py         the one data format: Peak, Spectrum, Record
   data/sources.py        readers that turn each raw dataset into Records
   representations/
@@ -22,8 +29,11 @@ scripts/
   download_data.py       fetch the raw datasets
   build_datasets.py      convert them and freeze the test set
   run_eval.py            train a model and score it
+  run_agent.py           run the research loop
+ideas/inbox.md           where you write ideas, in plain language
+ideas/reports/           what came back, in plain language
 splits/                  the manifest that pins the frozen test set
-tests/                   tests for the harness itself
+tests/                   tests for the harness and the loop
 ```
 
 ## Getting started
@@ -45,7 +55,8 @@ simulated archive. Unzip its parquet shards into `data/raw/ibm/` and
 | File | Spectra | What it is |
 | --- | --- | --- |
 | `data/processed/test_experimental.parquet` | 38,918 | **Frozen test set.** NMRTrans test split (21,298, peak lists read out of papers) plus the 1H spectra of NMRShiftDB2 (17,620, measured and assigned). |
-| `data/processed/train_experimental.parquet` | 189,508 | NMRTrans train + validation. |
+| `data/processed/train_experimental.parquet` | 185,438 | NMRTrans train + validation, minus the tuning split. |
+| `data/processed/val_experimental.parquet` | 4,070 | Held out of training for hyperparameter tuning, so the frozen test set is never tuned against. |
 | `data/processed/train_nmrbank.parquet` | 90,826 | NMRBank, confidence > 0.8, for experimental fine-tuning. |
 | `data/processed/train_simulated.parquet` | — | IBM multimodal simulated 1H (only the 100-molecule sample until the full archive is downloaded). |
 
@@ -100,7 +111,7 @@ Results land in `results/<model>-<timestamp>.json` and one line per run in
 
 ## Where the baselines stand
 
-Trained on `train_experimental.parquet` (189,508 spectra), scored on the full
+Trained on `train_experimental.parquet` (185,438 spectra), scored on the full
 frozen test set:
 
 | Model | top-1 | top-5 | formula match | best-of-5 Tanimoto | coverage |
@@ -130,6 +141,64 @@ What the baselines do tell us:
 - `peak_retrieval` answers only 69% of the test spectra, because a third of the
   test formulas never occur in the training set. Any retrieval-style component
   needs a fallback.
+
+## The research loop
+
+The point of the project is not one model but a loop that keeps trying models.
+`scripts/run_agent.py` runs it: a researcher proposes one experiment, writes
+the model, the harness scores it, and the notebook remembers what happened.
+
+```bash
+python scripts/run_agent.py --runs 5            # whichever researcher is available
+python scripts/run_agent.py --status            # leaderboard, niches, your waiting ideas
+```
+
+### Who the researcher is
+
+| `--researcher` | What it uses | Notes |
+| --- | --- | --- |
+| `antigravity` | The Antigravity CLI (`agy`), signed in with a Google account | This is how a **Google AI Pro** subscription pays for the loop and unlocks Neon. Sign in once with `agy login --no-browser`; after that `agy -p` needs no browser. Quota is a five-hour window with a weekly cap, and the CLI exits with code 3 when it runs out — the loop logs that and moves on. It has to run on the machine that holds the sign-in. |
+| `gemini` | `GEMINI_API_KEY` against the Gemini REST API | A free key works ([AI Studio](https://aistudio.google.com/apikey)); AI Pro also grants $10/month of Google Cloud credit you can point at a paid key to reach the larger models. Runs anywhere, including an unattended container. |
+| `scripted` | A bank of hand-written models in `src/nmr/agent/seed_models/` | No key, no network. For developing the loop, and so an unattended run has something to do when quota is gone. It cannot read your ideas, so it leaves them in the inbox for a real researcher. |
+| `auto` (default) | Antigravity if signed in, else an API key, else the seed bank | |
+
+### What one run does
+
+1. Takes the oldest unchecked idea from `ideas/inbox.md`. Your ideas come
+   first, always.
+2. Asks the researcher for a hypothesis and a complete Python module.
+3. Checks the code before importing any of it: no network, no subprocesses, no
+   file writes, no imports outside a small list, and nothing that so much as
+   mentions the frozen test set. A rejected proposal costs one run; an
+   accepted bad one would cost the whole leaderboard.
+4. Writes it to `src/nmr/models/experiments/` and imports it.
+5. Tunes its `SEARCH_SPACE` on `val_experimental.parquet` (Optuna if it is
+   installed, random search if not).
+6. Scores it **once** on the frozen test set.
+7. Writes the notebook entry, the leaderboard line, and — for one of your
+   ideas — a plain-language report in `ideas/reports/`, then ticks the box in
+   your inbox with a one-line outcome.
+
+A run that fails is written down too, with the error, so the next proposal can
+see what went wrong.
+
+### The niche grid
+
+Every run is filed under its niche: input representation x output
+representation x model family. The loop keeps the best model in each niche
+rather than only the best overall, and every fifth run is told to aim at an
+empty or weak niche. That is what stops the search from grinding on one idea.
+
+### The idea inbox
+
+```markdown
+## [ ] Tell the model which protons are neighbours, not just where they are
+
+The J values say which hydrogens couple to each other, which is really a graph
+of who is next to whom. Try giving the model the graph itself.
+```
+
+That is the whole format. No need to say how to build it.
 
 ## Design notes
 

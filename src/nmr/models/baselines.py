@@ -16,6 +16,7 @@ import numpy as np
 
 from ..chem.checkers import canonical_smiles, formula_matches, parse_formula
 from ..data.schema import Record, Spectrum
+from ..registry import register_model
 from .base import BaseModel, Candidate, normalise
 
 PPM_MIN, PPM_MAX = -2.0, 14.0
@@ -53,12 +54,13 @@ def _normalise_rows(matrix: np.ndarray) -> np.ndarray:
     return matrix / norms
 
 
+@register_model("formula_prior")
 class FormulaPriorModel(BaseModel):
     """The floor: the most frequent training molecules with the right formula."""
 
-    name = "formula_prior"
     input_representation = "none"
     output_representation = "smiles"
+    family = "prior"
 
     def __init__(self) -> None:
         self.by_formula: dict[tuple, Counter] = defaultdict(Counter)
@@ -87,6 +89,7 @@ class FormulaPriorModel(BaseModel):
         )
 
 
+@register_model("peak_retrieval")
 class PeakRetrievalModel(BaseModel):
     """Nearest neighbour over binned 1H peak lists.
 
@@ -99,9 +102,16 @@ class PeakRetrievalModel(BaseModel):
         n_bins, smoothing, temperature, use_integration, formula_filter
     """
 
-    name = "peak_retrieval"
     input_representation = "binned_grid"
     output_representation = "smiles"
+    family = "retrieval"
+
+    SEARCH_SPACE = {
+        "n_bins": ("categorical", [160, 320, 640, 800]),
+        "smoothing": ("categorical", [0, 1, 2, 4]),
+        "temperature": ("log_float", 0.005, 0.5),
+        "use_integration": ("bool",),
+    }
 
     def __init__(
         self,
@@ -175,6 +185,7 @@ class PeakRetrievalModel(BaseModel):
         return normalise(candidates, top_k)
 
 
+#: Kept for convenience; the registry in nmr.registry is the real list.
 MODELS = {
     "formula_prior": FormulaPriorModel,
     "peak_retrieval": PeakRetrievalModel,

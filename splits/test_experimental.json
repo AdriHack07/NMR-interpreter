@@ -10,9 +10,9 @@
   "training": {
     "experimental": {
       "file": "data/processed/train_experimental.parquet",
-      "n_molecules": 189501,
-      "n_spectra": 189508,
-      "sha256": "235064ea333d9b3441f0a7b4e068564fccad03212f6b312d40fdfee1a1ccf0cd"
+      "n_molecules": 185431,
+      "n_spectra": 185438,
+      "sha256": "ba244e24a4c5a900fc4366aa15ecbc14267805252bb2b0bc5d8202c1c77b2141"
     },
     "nmrbank": {
       "file": "data/processed/train_nmrbank.parquet",
@@ -25,6 +25,12 @@
       "n_molecules": 100,
       "n_spectra": 100,
       "sha256": "b96e74f8296a229162b11d62ce1074d9bf353adc01e220a6176798edec29a621"
+    },
+    "validation": {
+      "file": "data/processed/val_experimental.parquet",
+      "n_molecules": 4070,
+      "n_spectra": 4070,
+      "sha256": "de71102e1a7f7438df6299470b85acfa3f982d143aef7765ffd847ccc49b1e7c"
     }
   }
 }

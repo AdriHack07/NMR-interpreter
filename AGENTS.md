@@ -34,9 +34,29 @@ x model family. The point of the search is to keep the best model in each
 niche, not only the best model overall, so a weak niche is worth exploring even
 when a stronger niche exists.
 
+## Hyperparameters
+
+Declare what should be searched and the inner loop does it on
+`data/processed/val_experimental.parquet`:
+
+    SEARCH_SPACE = {"n_bins": ("int", 80, 800),
+                    "temperature": ("log_float", 0.005, 0.5),
+                    "use_integration": ("bool",),
+                    "smoothing": ("categorical", [0, 1, 2, 4])}
+
+## What your code may not do
+
+Checked statically before it is imported (`src/nmr/agent/guardrails.py`):
+no network, no subprocesses, no file writes, no `eval`/`exec`/`open`, no
+imports outside {numpy, pandas, rdkit, selfies, torch, nmr, and a short list of
+standard-library modules}, and no mention of the frozen test set anywhere in
+the source. Exactly one class must carry `@register_model`.
+
 ## Current state
 
-The two reference models both score 0% top-5 on the frozen test set, because
-they can only return molecules they have already seen and no test molecule is
-in the training data. The first model that generates structures will beat them
-by definition. See the end of `README.md` for what the baselines do tell us.
+The reference models score 0% top-5 on the frozen test set, because they can
+only return molecules they have already seen and no test molecule is in the
+training data. `formula_markov_generator` in the seed bank is the first model
+that can emit an unseen molecule; it is bad, but it is in the generative niche,
+and beating it is the next milestone. See the end of `README.md` for what the
+baselines do tell us.

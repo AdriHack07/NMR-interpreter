@@ -18,6 +18,8 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=7.4"]
+# The inner loop uses Optuna when it is there and random search when it is not.
+tuning = ["optuna>=3.5"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

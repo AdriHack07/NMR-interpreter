@@ -7,6 +7,7 @@ freeze the experimental test set.
 Writes to data/processed/:
     test_experimental.parquet   NMRTrans test split + NMRShiftDB2 1H
     train_experimental.parquet  NMRTrans train+val, test molecules removed
+    val_experimental.parquet    a slice held out of the above, for tuning
     train_nmrbank.parquet       NMRBank, confidence > 0.8, test molecules removed
     train_simulated.parquet     IBM simulated shards, test molecules removed
 and splits/test_experimental.json, the manifest that pins the frozen test set.
@@ -90,6 +91,26 @@ def drop_test_molecules(records: Iterable[Record], banned: set[str]) -> list[Rec
     return [r for r in records if skeleton(r.inchikey) not in banned]
 
 
+def hold_out(records: list[Record], size: int) -> tuple[list[Record], list[Record]]:
+    """Split a validation set off the training pool, by molecular skeleton.
+
+    Tuning happens here, never on the frozen test set. The split is by
+    skeleton and by hash, so it is the same on every machine and a molecule is
+    never on both sides.
+    """
+    if size <= 0 or size >= len(records):
+        return records, []
+    skeletons = sorted({skeleton(r.inchikey) for r in records if r.inchikey})
+    chosen: set[str] = set()
+    for key in sorted(skeletons, key=lambda k: hashlib.sha256(k.encode()).hexdigest()):
+        if len(chosen) >= size:
+            break
+        chosen.add(key)
+    train = [r for r in records if skeleton(r.inchikey) not in chosen]
+    validation = [r for r in records if skeleton(r.inchikey) in chosen]
+    return train, validation
+
+
 def write(records: list[Record], path: Path) -> dict:
     path.parent.mkdir(parents=True, exist_ok=True)
     frame = records_to_frame(records)
@@ -99,7 +120,7 @@ def write(records: list[Record], path: Path) -> dict:
     print(f"  {path.name}: {len(frame)} spectra, {unique} molecules, "
           f"sha256 {digest[:16]}")
     return {
-        "file": str(path.relative_to(ROOT)),
+        "file": str(path.relative_to(ROOT) if path.is_relative_to(ROOT) else path),
         "n_spectra": int(len(frame)),
         "n_molecules": int(unique),
         "sha256": digest,
@@ -119,6 +140,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", default="data/processed")
     parser.add_argument("--splits", default="splits")
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--val-size", type=int, default=4000,
+                        help="spectra held out of training for tuning")
     parser.add_argument("--limit", type=int, default=0,
                         help="cap records per source, for a quick dry run")
     args = parser.parse_args(argv)
@@ -162,8 +185,12 @@ def main(argv: list[str] | None = None) -> int:
             train += take(sources.read_nmrtrans(path))
     if train:
         train = drop_test_molecules(annotate(train, args.workers), banned)
+        train, validation = hold_out(train, args.val_size)
         manifest["training"]["experimental"] = write(
             train, out / "train_experimental.parquet"
+        )
+        manifest["training"]["validation"] = write(
+            validation, out / "val_experimental.parquet"
         )
 
     nmrbank = raw / "nmrbank/nmrbank_confidence_0.8.zip"
