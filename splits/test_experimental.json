@@ -1,0 +1,30 @@
+{
+  "banned_skeletons": 37983,
+  "frozen_test": {
+    "file": "data/processed/test_experimental.parquet",
+    "n_molecules": 38788,
+    "n_spectra": 38918,
+    "sha256": "649fd555619aabc7fe8b44d613918affb2b58f3e375ca9fad85de87682f5c398"
+  },
+  "note": "The frozen test set is scored by src/nmr/eval/evaluate.py and nothing else. No molecule here, in any stereochemistry or salt form, appears in any training file.",
+  "training": {
+    "experimental": {
+      "file": "data/processed/train_experimental.parquet",
+      "n_molecules": 189501,
+      "n_spectra": 189508,
+      "sha256": "235064ea333d9b3441f0a7b4e068564fccad03212f6b312d40fdfee1a1ccf0cd"
+    },
+    "nmrbank": {
+      "file": "data/processed/train_nmrbank.parquet",
+      "n_molecules": 90794,
+      "n_spectra": 90826,
+      "sha256": "43b0792f54af9284f22afd159430c646f2618a1d5233a06c30fb7fe77b5cb35a"
+    },
+    "simulated": {
+      "file": "data/processed/train_simulated.parquet",
+      "n_molecules": 100,
+      "n_spectra": 100,
+      "sha256": "b96e74f8296a229162b11d62ce1074d9bf353adc01e220a6176798edec29a621"
+    }
+  }
+}

@@ -1,0 +1,7 @@
+data/raw/
+data/processed/
+results/[0-9a-z]*-20*.json
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/

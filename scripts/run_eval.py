@@ -1,0 +1,85 @@
+#!/usr/bin/env python3
+"""Train a model and score it on the frozen experimental test set.
+
+    python scripts/run_eval.py --model peak_retrieval
+    python scripts/run_eval.py --model peak_retrieval --train data/processed/train_simulated.parquet
+    python scripts/run_eval.py --model formula_prior --limit 2000
+
+Results are written to results/<model>-<timestamp>.json and appended to
+results/leaderboard.jsonl.
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+
+from nmr.data.schema import load_records  # noqa: E402
+from nmr.eval.evaluate import evaluate  # noqa: E402
+from nmr.models.baselines import MODELS  # noqa: E402
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--model", default="peak_retrieval", choices=sorted(MODELS))
+    parser.add_argument("--train", nargs="*",
+                        default=["data/processed/train_experimental.parquet"])
+    parser.add_argument("--test", default="data/processed/test_experimental.parquet")
+    parser.add_argument("--limit", type=int, default=0,
+                        help="score only the first N test spectra")
+    parser.add_argument("--results", default="results")
+    parser.add_argument("--param", nargs="*", default=[],
+                        help="model hyperparameters, as name=value")
+    args = parser.parse_args(argv)
+
+    params = {}
+    for item in args.param:
+        name, _, value = item.partition("=")
+        params[name] = json.loads(value) if value[:1] in "0123456789[{\"-tfn" else value
+
+    train_records = []
+    for path in args.train:
+        full = ROOT / path if not Path(path).is_absolute() else Path(path)
+        if not full.exists():
+            print(f"missing training file {full}")
+            return 1
+        train_records += load_records(full)
+    test_path = ROOT / args.test if not Path(args.test).is_absolute() else Path(args.test)
+    test_records = load_records(test_path)
+    if args.limit:
+        test_records = test_records[: args.limit]
+
+    print(f"{len(train_records)} training spectra, {len(test_records)} test spectra")
+    model = MODELS[args.model](**params)
+    started = time.time()
+    model.fit(train_records)
+    print(f"fitted in {time.time() - started:.1f}s")
+
+    report = evaluate(
+        model, test_records,
+        dataset_name=Path(args.test).stem,
+        progress_every=max(1000, len(test_records) // 10 or 1),
+    )
+    report.dataset["train_files"] = list(args.train)
+    report.dataset["train_spectra"] = len(train_records)
+    report.model["hyperparameters"] = params
+
+    results = ROOT / args.results
+    stamp = time.strftime("%Y%m%d-%H%M%S")
+    path = report.save(results / f"{args.model}-{stamp}.json")
+    with (results / "leaderboard.jsonl").open("a") as handle:
+        handle.write(json.dumps({"timestamp": stamp, **report.model,
+                                 **report.metrics}, sort_keys=True) + "\n")
+    print(report.to_json())
+    print(f"wrote {path}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
