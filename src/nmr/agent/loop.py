@@ -40,9 +40,20 @@ from .notebook import (
     STATUS_BROKEN,
     STATUS_REJECTED,
     STATUS_SCORED,
+    STATUS_SKIPPED,
     leaderboard_lines,
 )
-from .researcher import Context, Proposal, QuotaExhausted, Researcher
+
+#: Model name given to a run that never got a proposal, so it is a real name in
+#: the notebook rather than "-", and is never offered back as "already used".
+NO_PROPOSAL_PREFIX = "no_proposal_"
+from .researcher import (
+    Context,
+    Proposal,
+    QuotaExhausted,
+    Researcher,
+    ResearcherFailed,
+)
 from .tuning import tune
 
 
@@ -110,14 +121,17 @@ class ResearchLoop:
             niches=grid.summary(),
             recent="\n".join(
                 f"  {e.model_name}: {e.status}"
-                + (f" ({e.error})" if e.error else "")
+                + (f" ({_short(e.error)})" if e.error else "")
                 for e in recent
             ) or "  nothing yet",
             idea=idea.text if idea else None,
             explore=grid.should_explore(run_index) and idea is None,
             inputs=list(available_inputs()),
             outputs=list(available_outputs()),
-            already_used_names=sorted(self.notebook.tried_model_names()),
+            already_used_names=sorted(
+                name for name in self.notebook.tried_model_names()
+                if name and not name.startswith(NO_PROPOSAL_PREFIX)
+            ),
         )
 
     def run_once(self, run_index: int = 0) -> Entry:
@@ -131,16 +145,27 @@ class ResearchLoop:
                   "a real researcher; this run uses the seed bank instead")
         context = self.context(run_index, idea)
 
+        run_id = _run_id()
         try:
             proposal = self.researcher.propose(context)
-        except QuotaExhausted as error:
+        except Exception as error:  # noqa: BLE001 - a bad run must not stop the loop
+            # No proposal is not the same as a broken model, and it must not
+            # cost Adrien an idea: the idea stays in the inbox for the next run.
+            status = (STATUS_SKIPPED if isinstance(error, QuotaExhausted)
+                      else STATUS_BROKEN)
+            reason = _short(f"{type(error).__name__}: {error}"
+                            if not isinstance(error, (QuotaExhausted, ResearcherFailed))
+                            else str(error))
+            print(f"  no usable proposal: {reason}")
+            if idea:
+                print(f"  your idea stays in the inbox: {idea.title}")
             return self.notebook.append(
                 Entry(
-                    run_id=_run_id(),
+                    run_id=run_id,
                     hypothesis="(no proposal)",
-                    model_name="-",
-                    status="skipped",
-                    error=str(error),
+                    model_name=f"{NO_PROPOSAL_PREFIX}{run_id}",
+                    status=status,
+                    error=reason,
                     researcher=getattr(self.researcher, "name", "unknown"),
                     idea_id=idea.slug if idea else None,
                     idea_source="user" if idea else "agent",
@@ -148,7 +173,7 @@ class ResearchLoop:
             )
 
         entry = Entry(
-            run_id=_run_id(),
+            run_id=run_id,
             hypothesis=proposal.hypothesis,
             model_name=proposal.model_name,
             status=STATUS_BROKEN,
@@ -252,13 +277,28 @@ class ResearchLoop:
 
     def _finish(self, entry: Entry, idea: Idea | None) -> Entry:
         self.notebook.append(entry)
-        if idea:
-            best = max((e.score for e in self.notebook.scored()), default=0.0)
-            report = write_report(self.paths.reports, idea, entry,
-                                  baseline_top5=max(0.0, best - 0.001))
-            self.inbox.mark_done(idea, _outcome_line(entry))
-            print(f"  report for you: {report}")
+        if not idea:
+            return entry
+        if entry.status != STATUS_SCORED:
+            # A run that never reached a score tells us nothing about the idea,
+            # so the box stays unticked and the next run picks it up again.
+            print(f"  your idea stays in the inbox: {idea.title} "
+                  f"({entry.status})")
+            return entry
+        best = max((e.score for e in self.notebook.scored()), default=0.0)
+        report = write_report(self.paths.reports, idea, entry,
+                              baseline_top5=max(0.0, best - 0.001))
+        self.inbox.mark_done(idea, _outcome_line(entry))
+        print(f"  report for you: {report}")
         return entry
+
+
+def _short(text: str | None, limit: int = 160) -> str:
+    """A reason short enough to keep in the notebook and quote in the next
+    prompt. A full command line, prompt included, used to go in here, so every
+    failure made the following prompt bigger than the one that failed."""
+    cleaned = " ".join((text or "").split())
+    return cleaned if len(cleaned) <= limit else cleaned[: limit - 1] + "\u2026"
 
 
 def _outcome_line(entry: Entry) -> str:

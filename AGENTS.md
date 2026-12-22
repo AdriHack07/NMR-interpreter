@@ -47,10 +47,16 @@ Declare what should be searched and the inner loop does it on
 ## What your code may not do
 
 Checked statically before it is imported (`src/nmr/agent/guardrails.py`):
-no network, no subprocesses, no file writes, no `eval`/`exec`/`open`, no
-imports outside {numpy, pandas, rdkit, selfies, torch, nmr, and a short list of
-standard-library modules}, and no mention of the frozen test set anywhere in
-the source. Exactly one class must carry `@register_model`.
+no network, no subprocesses, no file writes, no calls to the builtins
+`eval`, `exec`, `open`, `input` or `__import__`, no imports outside {numpy,
+pandas, rdkit, selfies, torch, nmr, and a short list of standard-library
+modules}, and no mention of the frozen test set anywhere in the source.
+Exactly one class must carry `@register_model`.
+
+Only a bare call counts, so `model.eval()`, `re.compile(...)`,
+`torch.compile(...)`, `getattr` and `setattr` are all fine. The researcher's
+prompt is generated from the same constants by `guardrails.rules_text()`, so
+the rules it is given are always the rules it is judged by.
 
 ## Current state
 

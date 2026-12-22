@@ -32,10 +32,15 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol
 
+from . import guardrails
+
 # Flash-family models are the ones the free tier serves.
 DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
 # What the Antigravity CLI calls the model. Pro plans unlock the larger ones.
 DEFAULT_AGY_MODEL = "gemini-4-neon"
+# One proposal is a whole model, so the CLI thinks for a long time: three
+# of five runs died on a 600 s limit before this was raised.
+DEFAULT_AGY_TIMEOUT = 2400.0
 GEMINI_ENDPOINT = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )
@@ -81,6 +86,9 @@ class Context:
             "",
             "## The contract your model must satisfy",
             MODEL_CONTRACT,
+            "",
+            "## What gets your code rejected",
+            guardrails.rules_text(),
             "",
             f"Input representations available: {', '.join(self.inputs)}",
             f"Output representations available: {', '.join(self.outputs)}",
@@ -153,13 +161,8 @@ MODEL_CONTRACT = textwrap.dedent(
                 # probability) through normalise().
                 return normalise([...], top_k)
 
-    Hard rules:
-      * Only the standard library, numpy, pandas, rdkit, selfies and torch.
-      * No network access, no subprocesses, no file writes.
-      * Never read data/processed/test_experimental.parquet. The harness
-        scores you on it; touching it invalidates the result.
-      * It must train on a CPU in a few minutes. There is no GPU in the loop's
-        container.
+    It must train on a CPU in a few minutes. There is no GPU in the loop's
+    container.
     """
 )
 
@@ -287,16 +290,19 @@ class AntigravityResearcher:
         self,
         model: str = DEFAULT_AGY_MODEL,
         binary: str = "agy",
-        timeout: float = 600.0,
+        timeout: float = DEFAULT_AGY_TIMEOUT,
     ) -> None:
         self.model = model
         self.binary = binary
         self.timeout = timeout
         self.name = f"antigravity:{model}"
+        self._signed_in = False
 
     def check_login(self) -> bool:
         import subprocess
 
+        if self._signed_in:  # it was checked before the first proposal
+            return True
         try:
             done = subprocess.run(
                 [self.binary, "login", "--status"],
@@ -307,7 +313,8 @@ class AntigravityResearcher:
                 f"{self.binary} is not installed. Install the Antigravity CLI, "
                 "or run with --researcher gemini and a GEMINI_API_KEY."
             ) from None
-        return done.returncode == 0
+        self._signed_in = done.returncode == 0
+        return self._signed_in
 
     def propose(self, context: Context) -> Proposal:
         import subprocess
@@ -317,22 +324,34 @@ class AntigravityResearcher:
                 f"{self.binary} is not signed in. Run `{self.binary} login "
                 "--no-browser` on this machine first."
             )
-        done = subprocess.run(
-            [self.binary, "-p", context.as_prompt(), "--model", self.model,
-             "--output", "text"],
-            capture_output=True, text=True, timeout=self.timeout, check=False,
-        )
+        try:
+            done = subprocess.run(
+                [self.binary, "-p", context.as_prompt(), "--model", self.model,
+                 "--output-format", "text"],
+                capture_output=True, text=True, timeout=self.timeout, check=False,
+            )
+        except subprocess.TimeoutExpired:
+            # Never let the command and its prompt into the message: the
+            # notebook keeps it, the next prompt quotes the notebook, and the
+            # prompt doubles with every failure.
+            raise ResearcherFailed(
+                f"{self.binary} did not answer within {self.timeout:.0f}s"
+            ) from None
         if done.returncode == self.QUOTA_EXIT_CODE:
             raise QuotaExhausted(
                 f"{self.name} is out of quota for this window: "
-                f"{done.stderr.strip()[:200]}"
+                f"{_tail(done.stderr)}"
             )
         if done.returncode != 0:
-            raise RuntimeError(
-                f"{self.binary} failed ({done.returncode}): "
-                f"{done.stderr.strip()[:300]}"
+            raise ResearcherFailed(
+                f"{self.binary} exited {done.returncode}: {_tail(done.stderr)}"
             )
-        data = _extract_json(done.stdout)
+        try:
+            data = _extract_json(done.stdout)
+        except (json.JSONDecodeError, ValueError):
+            raise ResearcherFailed(
+                f"{self.binary} did not answer with JSON: {_tail(done.stdout)}"
+            ) from None
         return Proposal(
             hypothesis=str(data.get("hypothesis", "")).strip(),
             model_name=_safe_name(data.get("model_name", "agy_model")),
@@ -349,6 +368,17 @@ class AntigravityResearcher:
 
 class QuotaExhausted(RuntimeError):
     """Raised when the researcher has no quota left in this window."""
+
+
+class ResearcherFailed(RuntimeError):
+    """The researcher gave nothing usable. The message is short on purpose:
+    it is stored in the notebook and read back in the next prompt."""
+
+
+def _tail(text: str, limit: int = 200) -> str:
+    """The last line or two of a command's output, on one line."""
+    cleaned = " ".join((text or "").split())
+    return cleaned[-limit:] if cleaned else "(no output)"
 
 
 # --------------------------------------------------------------------------
@@ -428,7 +458,8 @@ def _safe_name(name: str) -> str:
     return cleaned or "unnamed_model"
 
 
-def build_researcher(kind: str, model: str | None = None) -> Researcher:
+def build_researcher(kind: str, model: str | None = None,
+                     timeout: float | None = None) -> Researcher:
     """kind: gemini | antigravity | scripted | auto.
 
     "auto" prefers a signed-in Antigravity CLI (which spends a Google AI Pro
@@ -436,12 +467,15 @@ def build_researcher(kind: str, model: str | None = None) -> Researcher:
     if kind == "gemini":
         return GeminiResearcher(model=model or DEFAULT_GEMINI_MODEL)
     if kind == "antigravity":
-        return AntigravityResearcher(model=model or DEFAULT_AGY_MODEL)
+        return AntigravityResearcher(model=model or DEFAULT_AGY_MODEL,
+                                     timeout=timeout or DEFAULT_AGY_TIMEOUT)
     if kind == "scripted":
         return ScriptedResearcher()
     if kind == "auto":
         try:
-            researcher = AntigravityResearcher(model=model or DEFAULT_AGY_MODEL)
+            researcher = AntigravityResearcher(
+                model=model or DEFAULT_AGY_MODEL,
+                timeout=timeout or DEFAULT_AGY_TIMEOUT)
             if researcher.check_login():
                 return researcher
             print("  the Antigravity CLI is not signed in")
@@ -459,12 +493,14 @@ __all__ = [
     "AntigravityResearcher",
     "Context",
     "DEFAULT_AGY_MODEL",
+    "DEFAULT_AGY_TIMEOUT",
     "DEFAULT_GEMINI_MODEL",
     "GeminiResearcher",
     "MODEL_CONTRACT",
     "Proposal",
     "QuotaExhausted",
     "Researcher",
+    "ResearcherFailed",
     "ScriptedResearcher",
     "build_researcher",
 ]

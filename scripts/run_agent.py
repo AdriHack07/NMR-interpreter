@@ -22,7 +22,10 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from nmr.agent.loop import LoopConfig, ResearchLoop, default_paths  # noqa: E402
 from nmr.agent.notebook import NicheGrid, Notebook, leaderboard_lines  # noqa: E402
-from nmr.agent.researcher import build_researcher  # noqa: E402
+from nmr.agent.researcher import (  # noqa: E402
+    DEFAULT_AGY_TIMEOUT,
+    build_researcher,
+)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -32,6 +35,9 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--model", default=None,
                         help="which Gemini model the researcher is")
     parser.add_argument("--runs", type=int, default=1)
+    parser.add_argument("--researcher-timeout", type=float, default=None,
+                        help="seconds to wait for one proposal "
+                             "(antigravity default: %d)" % DEFAULT_AGY_TIMEOUT)
     parser.add_argument("--trials", type=int, default=6,
                         help="hyperparameter trials per experiment")
     parser.add_argument("--test-limit", type=int, default=0,
@@ -59,7 +65,8 @@ def main(argv: list[str] | None = None) -> int:
             return 1
 
     loop = ResearchLoop(
-        researcher=build_researcher(args.researcher, args.model),
+        researcher=build_researcher(args.researcher, args.model,
+                                    args.researcher_timeout),
         paths=paths,
         config=LoopConfig(
             runs=args.runs,
