@@ -234,6 +234,73 @@ runs reaching a score, share rejected, share broken, niches filled, best score,
 median run seconds. Three runs each side at the very least, and even then it is
 a signal rather than a result.
 
+## Running it unattended
+
+```bash
+source .venv/bin/activate
+caffeinate -i python scripts/run_forever.py
+```
+
+That is the whole command. The driver keeps going until you stop it, and the
+researcher is never left idle waiting for anyone.
+
+One cycle is one of three things:
+
+- a **model run**, exactly as above: idea, hypothesis, code, guardrails,
+  tuning, one score, notebook entry;
+- a **harness run** every fifth cycle (`--harness-every`), or sooner when three
+  runs in a row have failed (`--harness-after-failures`), because a streak of
+  failures is usually the machinery rather than the ideas. It writes a patch and
+  applies nothing;
+- an **idea refill**: once the researcher's own queue drops below two ideas, it
+  is shown the notebook and asked for two or three more, which go into
+  `ideas/inbox.md` under a marker of their own. Your ideas are still taken
+  first, always, however old they are. This is what makes the loop self-feeding:
+  nobody has to write the next idea.
+
+What it survives: a model that crashes, code that is rejected, an answer that is
+not JSON, `agy` timing out, and quota running out — that one is a wait that
+doubles up to `--max-quota-wait`, not an end. Ctrl-C finishes the step in
+flight, saves its state and exits; starting it again carries on from there. The
+notebook and the leaderboard are only ever appended to, and one repository can
+hold only one driver at a time (`results/driver.lock`).
+
+### How it reports back
+
+Nothing on the machine running the loop can start a session in the project, so
+the driver does not try to tell anyone anything. It leaves a report instead:
+after every cycle it pushes `status.md` and `status.json` to the
+`research-status` branch, which holds those two files and nothing else.
+
+```bash
+git fetch origin research-status && git show origin/research-status:status.md
+python scripts/run_forever.py --status-only        # write and push it now
+python scripts/run_forever.py --status-only --no-publish   # just print it
+```
+
+The report says how many runs there have been, how many reached a score, the
+best model, which niches are filled, how many ideas are waiting, which harness
+changes passed review and are waiting for you, and what the driver last
+survived.
+
+The commit is built with git plumbing from a fixed two-name list, on a
+throwaway index, so no model code and no harness patch can reach the remote
+even by accident — and the index of your own working tree is never touched.
+`src/nmr/agent/driver.py`, `src/nmr/agent/status.py` and
+`scripts/run_forever.py` are in `PROTECTED`, so a harness run cannot rewrite
+the policy or the publisher either.
+
+### Useful flags
+
+| Flag | Default | What it does |
+| --- | --- | --- |
+| `--cycles N` | never stop | stop after N cycles; good for a first test |
+| `--search-sample N` | 4000 | score each run on a fixed sample instead of all 38,918, which takes half an hour a run |
+| `--harness-every N` | 5 | how often the researcher is asked to fix the machinery; 0 turns it off |
+| `--refill-count N` | 3 | how many ideas one refill may add; 0 turns the refill off |
+| `--quota-wait S` | 900 | first wait when quota runs out; it doubles up to `--max-quota-wait` |
+| `--no-publish` | off | write the status file but do not touch the remote |
+
 ## Design notes
 
 - Downloaded files are untrusted. `data/sources.py` inspects a pickle's opcodes

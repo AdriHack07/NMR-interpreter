@@ -11,15 +11,26 @@ heading, with an unchecked box:
 The loop takes his ideas before its own. When an idea has been tried, the box
 is ticked, a line is added saying what happened, and a plain-language report is
 written to `ideas/reports/<slug>.md`.
+
+The researcher writes ideas here too, so an unattended driver never runs out of
+things to try. Its ideas carry a marker line and are always taken *after* every
+one of Adrien's, however old they are.
 """
 
 from __future__ import annotations
 
 import re
+import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Sequence
 
 HEADING = re.compile(r"^##\s*(?:\[(?P<box>[ xX])\]\s*)?(?P<title>.+?)\s*$")
+
+#: First body line of an idea the researcher wrote itself. Adrien's own ideas
+#: have no marker, which is what keeps them first in the queue: an unattended
+#: driver refills the inbox between runs and would otherwise bury them.
+AGENT_MARKER = "_From the researcher"
 
 
 @dataclass
@@ -33,6 +44,11 @@ class Idea:
     @property
     def text(self) -> str:
         return f"{self.title}\n\n{self.body}".strip()
+
+    @property
+    def author(self) -> str:
+        """"user" or "agent". The marker is written by `add_ideas`."""
+        return "agent" if self.body.lstrip().startswith(AGENT_MARKER) else "user"
 
 
 def slugify(title: str) -> str:
@@ -72,9 +88,58 @@ class Inbox:
         return [idea for idea in self.ideas() if not idea.done]
 
     def next_idea(self) -> Idea | None:
-        """His ideas come first, oldest first."""
+        """His ideas come first, oldest first; then the researcher's own."""
         pending = self.pending()
-        return pending[0] if pending else None
+        mine = [idea for idea in pending if idea.author == "user"]
+        return (mine or pending)[0] if pending else None
+
+    def pending_by_author(self, author: str) -> list[Idea]:
+        return [idea for idea in self.pending() if idea.author == author]
+
+    def add_ideas(
+        self,
+        ideas: Sequence[tuple[str, str]],
+        source: str = "the researcher",
+        limit: int = 3,
+    ) -> list[str]:
+        """Append ideas the researcher wrote, skipping ones already here.
+
+        Returns the titles actually written. Duplicates are matched on the
+        slug, so the driver asking for ideas after every run does not fill the
+        inbox with twenty rewordings of the same sentence.
+        """
+        known = {slugify(idea.title) for idea in self.ideas()}
+        fresh: list[tuple[str, str]] = []
+        for title, body in ideas:
+            title = " ".join(str(title).split())[:120]
+            if not title:
+                continue
+            slug = slugify(title)
+            if slug in known:
+                continue
+            known.add(slug)
+            fresh.append((title, " ".join(str(body).split())))
+            if len(fresh) >= limit:
+                break
+        if not fresh:
+            return []
+        stamp = time.strftime("%Y-%m-%d %H:%M")
+        block = []
+        for title, body in fresh:
+            block += [
+                "",
+                f"## [ ] {title}",
+                "",
+                f"{AGENT_MARKER}, {source}, {stamp}._",
+                "",
+                body or "(no reasoning given)",
+            ]
+        existing = self.path.read_text() if self.path.exists() else ""
+        if existing and not existing.endswith("\n"):
+            existing += "\n"
+        self.path.parent.mkdir(parents=True, exist_ok=True)
+        self.path.write_text(existing + "\n".join(block) + "\n")
+        return [title for title, _ in fresh]
 
     def mark_done(self, idea: Idea, outcome: str) -> None:
         """Tick the box and note the outcome underneath the heading."""
@@ -209,4 +274,4 @@ def _similarity(value: float | None) -> str:
     return f"not much like it ({value:.2f} similarity)"
 
 
-__all__ = ["Idea", "Inbox", "slugify", "write_report"]
+__all__ = ["AGENT_MARKER", "Idea", "Inbox", "slugify", "write_report"]
