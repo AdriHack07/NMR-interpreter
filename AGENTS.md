@@ -8,6 +8,37 @@ running the architecture search.
 Anything under `src/nmr/models/`, plus new input or output representations
 registered in `src/nmr/representations/`.
 
+## How a model is scored
+
+`src/nmr/eval/evaluate.py`, scorer version 2. What ranks a model:
+
+- `top5_2d` — the true molecule among your five, compared on 2D connectivity
+  (the first InChIKey block, which is also what the splits are built on). 1D
+  1H NMR in an achiral solvent cannot distinguish enantiomers, so this is the
+  number the data can support. `top5` on the full InChIKey is reported beside
+  it and is not the ranking.
+- the tie-break is best-of-5 ECFP4 similarity on the spectra you answered,
+  multiplied by the share of your candidates matching the given formula and by
+  the square root of your coverage. Similarity bought by returning
+  wrong-formula look-alikes is worth nothing.
+- `novel_candidate_rate`, `formula_match`, `valid_smiles`, `coverage` and
+  `n_spectra` are shown on the leaderboard beside the accuracy, and every
+  number is also reported split by dataset source and heavy-atom count
+  (`Report.strata`).
+- the scorer caps your answer at `top_k` and clips your probabilities itself,
+  so returning five hundred candidates or a probability of 1.01 gains nothing.
+  Calibration (`ece`, `brier`) is reported and is not part of the ranking.
+
+Scorer v1 numbers are **not comparable** with these. Every v1 run scored 0%
+top-5, so only the similarity figures are affected; `scorer_version` in the
+metrics says which scorer produced a row.
+
+Only a run scored on the whole frozen test set reaches
+`results/leaderboard.jsonl`. A run scored on a sample (`--search-sample`) or a
+slice (`--test-limit`, `--limit`) stays in the notebook marked
+`confirmed: false`, because the frozen file is ordered by source and its first
+N rows are all NMRTrans.
+
 ## What you may not change
 
 - `src/nmr/eval/evaluate.py` — the scorer.

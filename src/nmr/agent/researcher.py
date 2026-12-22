@@ -28,7 +28,7 @@ import textwrap
 import time
 import urllib.error
 import urllib.request
-from dataclasses import dataclass
+from dataclasses import dataclass, field as dataclass_field, fields
 from pathlib import Path
 from typing import Protocol
 
@@ -68,6 +68,10 @@ class Context:
     inputs: list[str]
     outputs: list[str]
     already_used_names: list[str]
+    #: Niches with a scored model, worst first, and grid cells never tried.
+    #: Both were computed and then thrown away before every exploration run.
+    weakest: str = "  nothing scored yet"
+    untried: list[str] = dataclass_field(default_factory=list)
 
     def as_prompt(self) -> str:
         parts = [
@@ -87,8 +91,14 @@ class Context:
             "## The last few runs",
             self.recent,
             "",
+            "## How you are scored",
+            SCORING,
+            "",
             "## The contract your model must satisfy",
             MODEL_CONTRACT,
+            "",
+            "## The data you are given, field by field",
+            schema_text(),
             "",
             "## What gets your code rejected",
             guardrails.rules_text(),
@@ -115,6 +125,12 @@ class Context:
                 "combination of input representation, output representation "
                 "and model family that has not been tried, or one whose best "
                 "score is poor, and try something genuinely different there.",
+                "",
+                "Weakest niches that have a scored model:",
+                self.weakest,
+                "",
+                "Grid cells never tried at all:",
+                "\n".join(f"  {cell}" for cell in self.untried) or "  none left",
                 "",
             ]
         parts += [
@@ -152,6 +168,37 @@ ZERO_FLOOR = textwrap.dedent(
 )
 
 
+SCORING = textwrap.dedent(
+    """\
+    One run is scored once, on the frozen test set, by src/nmr/eval/evaluate.py.
+    What it ranks you on:
+
+      top5_2d   the true molecule among your five, compared on 2D connectivity
+                (the first InChIKey block). This is the number that matters.
+                Stereochemistry is scored separately as top5 and nobody expects
+                you to get it from a 1D proton spectrum.
+      tie-break best-of-5 ECFP4 similarity on the spectra you answered,
+                multiplied by the share of your candidates that have the given
+                molecular formula, and by the square root of your coverage.
+
+    So similarity bought by returning wrong-formula look-alikes is worth
+    nothing: the formula is given to you and a candidate that does not match it
+    is not a candidate. Abstaining does not break the tie-break either — it is
+    measured over the spectra you answered — but answering almost nothing does.
+
+    The scorer caps your answer at top_k and clips your probabilities itself,
+    so returning 500 candidates or a probability of 1.01 gains you nothing.
+    Calibration (ece, brier) is reported and is NOT part of the ranking.
+
+    Also reported, and worth watching: novel_candidate_rate, the share of your
+    candidates that are molecules absent from the training set. A retrieval
+    model sits at 0.00 there and can never score above 0% top-5. Scores are
+    reported split by dataset source and by heavy-atom count too, because a
+    small-molecule model and a thirty-atom model are different problems.
+    """
+)
+
+
 MODEL_CONTRACT = textwrap.dedent(
     """\
     Your module must contain exactly this shape:
@@ -184,6 +231,60 @@ MODEL_CONTRACT = textwrap.dedent(
     container.
     """
 )
+
+
+#: Notes on fields whose name does not say what they are. Keyed by
+#: "Class.field"; anything not listed is shown with its type alone.
+_FIELD_NOTES = {
+    "Peak.shift": "centre of the signal in ppm",
+    "Peak.n_h": "the INTEGRATION, in protons. This is the proton count — "
+                "there is no field called integral, intensity or area. None "
+                "means the dataset did not report one; do not read that as 0",
+    "Peak.multiplicity": 'one of s, d, t, q, dd, dt, td, ddd, m, or None. '
+                         "About half the frozen test set (NMRShiftDB2) has "
+                         "None here and an empty j_values",
+    "Peak.j_values": "coupling constants in Hz, 0 to 3 of them",
+    "Peak.width": "half-width of the reported range in ppm, 0.0 when the peak "
+                  "was reported as a single shift",
+    "Spectrum.molecular_formula": "given to the model; it is a hard "
+                                  "constraint, not a hint",
+    "Spectrum.raw_intensities": "None for every experimental record built so "
+                                "far; do not rely on it",
+    "Record.smiles": "THE ANSWER. Present on training records only. The "
+                     "spectrum you are asked to predict from carries nothing "
+                     "about it beyond the formula",
+}
+
+
+def schema_text() -> str:
+    """The exact fields of Peak, Spectrum and Record, written out.
+
+    Generated from the dataclasses themselves, so the prompt cannot describe a
+    field the code does not have. The best model yet written guessed seven
+    names for the integration (integral, intensity, integration, n_protons,
+    num_protons, area, height), found none of them, missed `peak.n_h`, and
+    silently scored every spectrum with its integration thrown away.
+    """
+    from ..data.schema import Peak, Record, Spectrum
+
+    lines: list[str] = []
+    for cls in (Peak, Spectrum, Record):
+        head = (cls.__doc__ or "").strip().splitlines()[0]
+        lines.append(f"{cls.__name__} — {head}")
+        for f in fields(cls):
+            note = _FIELD_NOTES.get(f"{cls.__name__}.{f.name}")
+            type_name = f.type if isinstance(f.type, str) else getattr(
+                f.type, "__name__", str(f.type))
+            lines.append(f"    {f.name}: {type_name}"
+                         + (f"  # {note}" if note else ""))
+        lines.append("")
+    lines += [
+        "Spectrum.total_h is a property: the reported integrations summed.",
+        "Record.molecular_formula is a property forwarding to the spectrum's.",
+        "A peak list is a tuple, ordered as the dataset reported it, which is",
+        "not always by shift. Sort it yourself if order matters.",
+    ]
+    return "\n".join(lines)
 
 
 class Researcher(Protocol):
@@ -529,6 +630,8 @@ __all__ = [
     "ZERO_FLOOR",
     "Researcher",
     "ResearcherFailed",
+    "SCORING",
+    "schema_text",
     "ScriptedResearcher",
     "build_researcher",
 ]

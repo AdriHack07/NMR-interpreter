@@ -28,7 +28,7 @@ from pathlib import Path
 from typing import Sequence
 
 from ..data.schema import Record
-from ..eval.evaluate import evaluate
+from ..eval.evaluate import evaluate, training_skeletons
 from ..registry import discover, experiments_dir, get_model
 from ..representations.inputs import available_inputs
 from ..representations.outputs import available_outputs
@@ -48,6 +48,13 @@ from .notebook import (
 #: Model name given to a run that never got a proposal, so it is a real name in
 #: the notebook rather than "-", and is never offered back as "already used".
 NO_PROPOSAL_PREFIX = "no_proposal_"
+
+#: Model families the niche grid counts as "could be tried". `family` is a
+#: free-text label on the proposal, so this list only exists to work out which
+#: cells of the grid are still empty and say so in the prompt.
+FAMILIES = (
+    "generative", "transformer", "gnn", "rules", "search", "hybrid",
+)
 from .researcher import (
     Context,
     Proposal,
@@ -102,6 +109,7 @@ class ResearchLoop:
         self._validation: list[Record] | None = None
         self._test: list[Record] | None = None
         self._sample: list[Record] | None = None
+        self._known: set[str] | None = None
 
     # -- data, loaded once ---------------------------------------------------
 
@@ -117,8 +125,20 @@ class ResearchLoop:
             )
             self._test = load_records(self.paths.test)
             if self.config.test_limit:
+                # A truncated test set is a different test set: the frozen file
+                # is ordered by source, so the first N spectra are all
+                # NMRTrans and none of them are NMRShiftDB2. Runs scored this
+                # way are marked unconfirmed and kept off the leaderboard.
                 self._test = self._test[: self.config.test_limit]
         return self._train, self._validation or [], self._test or []
+
+    def known_skeletons(self) -> set[str]:
+        """The 2D skeletons the model was trained on, so the scorer can report
+        how many of its candidates are molecules it had never seen."""
+        if self._known is None:
+            train, _validation, _test = self.data()
+            self._known = training_skeletons(train)
+        return self._known
 
     def test_for_search(self, test: list[Record]) -> list[Record]:
         """The spectra one search run is scored on: a fixed random sample when
@@ -137,9 +157,17 @@ class ResearchLoop:
         entries = self.notebook.entries()
         grid = NicheGrid(entries, explore_every=self.config.explore_every)
         recent = entries[-5:]
+        untried = grid.untried_combinations(
+            available_inputs(), available_outputs(), FAMILIES
+        )
         return Context(
             leaderboard=leaderboard_lines(self.notebook),
             niches=grid.summary(),
+            weakest="\n".join(
+                f"  {' x '.join(niche)}: {score:.4f}"
+                for niche, score in grid.weakest()
+            ) or "  nothing scored yet",
+            untried=[" x ".join(niche) for niche in untried[:12]],
             recent="\n".join(
                 f"  {e.model_name}: {e.status}"
                 + (f" ({_short(e.error)})" if e.error else "")
@@ -245,12 +273,15 @@ class ResearchLoop:
             model.fit(train)
             scored_on = self.test_for_search(test)
             entry.test_spectra = len(scored_on)
-            entry.confirmed = len(scored_on) == len(test)
+            entry.confirmed = (len(scored_on) == len(test)
+                               and not self.config.test_limit)
             print(f"  scoring on {len(scored_on)} "
                   + ("frozen test spectra" if entry.confirmed
                      else f"of the {len(test)} frozen test spectra"))
             report = evaluate(model, scored_on,
-                              dataset_name=Path(self.paths.test).stem)
+                              dataset_name=Path(self.paths.test).stem,
+                              known_skeletons=self.known_skeletons())
+            entry.strata = report.strata
             entry.test_metrics = report.metrics
             entry.status = STATUS_SCORED
             self._append_leaderboard(entry)
@@ -288,7 +319,8 @@ class ResearchLoop:
         model = model_class(**previous.hyperparameters)
         model.fit(train)
         print(f"  confirming {model_name} on all {len(test)} frozen test spectra")
-        report = evaluate(model, test, dataset_name=Path(self.paths.test).stem)
+        report = evaluate(model, test, dataset_name=Path(self.paths.test).stem,
+                          known_skeletons=self.known_skeletons())
         entry = Entry(
             run_id=_run_id(),
             hypothesis=previous.hypothesis,
@@ -322,8 +354,18 @@ class ResearchLoop:
         return path
 
     def _append_leaderboard(self, entry: Entry) -> None:
+        """One line per model scored on the whole frozen test set.
+
+        A run scored on a sample or on `--test-limit` is not written here: the
+        leaderboard file had 200-spectrum, 2,000-spectrum and 38,918-spectrum
+        rows side by side, with nothing to tell them apart. The notebook keeps
+        every run either way, marked `confirmed: false`, and `--confirm NAME`
+        re-scores one on everything.
+        """
         import json
 
+        if not entry.confirmed:
+            return
         self.paths.leaderboard.parent.mkdir(parents=True, exist_ok=True)
         with self.paths.leaderboard.open("a") as handle:
             handle.write(
@@ -332,6 +374,7 @@ class ResearchLoop:
                         "timestamp": entry.timestamp,
                         "name": entry.model_name,
                         "niche": list(entry.niche or ()),
+                        "confirmed": entry.confirmed,
                         "hyperparameters": entry.hyperparameters,
                         **entry.test_metrics,
                     },

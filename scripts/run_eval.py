@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
 from nmr.data.schema import load_records  # noqa: E402
-from nmr.eval.evaluate import evaluate  # noqa: E402
+from nmr.eval.evaluate import evaluate, training_skeletons  # noqa: E402
 from nmr.registry import discover, get_model  # noqa: E402
 
 
@@ -75,6 +75,7 @@ def main(argv: list[str] | None = None) -> int:
         model, test_records,
         dataset_name=Path(args.test).stem,
         progress_every=max(1000, len(test_records) // 10 or 1),
+        known_skeletons=training_skeletons(train_records),
     )
     report.dataset["train_files"] = list(args.train)
     report.dataset["train_spectra"] = len(train_records)
@@ -83,9 +84,18 @@ def main(argv: list[str] | None = None) -> int:
     results = ROOT / args.results
     stamp = time.strftime("%Y%m%d-%H%M%S")
     path = report.save(results / f"{args.model}-{stamp}.json")
-    with (results / "leaderboard.jsonl").open("a") as handle:
-        handle.write(json.dumps({"timestamp": stamp, **report.model,
-                                 **report.metrics}, sort_keys=True) + "\n")
+    if args.limit:
+        # A score from the first N spectra of a file ordered by source is not
+        # comparable with a score from all of it, and the leaderboard had both
+        # kinds of row with nothing to tell them apart. The full report is
+        # still written out above.
+        print(f"--limit {args.limit} was used, so this run is not appended to "
+              "the leaderboard")
+    else:
+        with (results / "leaderboard.jsonl").open("a") as handle:
+            handle.write(json.dumps({"timestamp": stamp, "confirmed": True,
+                                     **report.model, **report.metrics},
+                                    sort_keys=True) + "\n")
     print(report.to_json())
     print(f"wrote {path}")
     return 0

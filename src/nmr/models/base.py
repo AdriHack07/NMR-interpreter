@@ -71,13 +71,24 @@ class BaseModel:
 
 
 def normalise(candidates: Sequence[Candidate], top_k: int) -> list[Candidate]:
-    """Deduplicate by molecule, keep the best `top_k`, clip probabilities."""
+    """Deduplicate by molecule, keep the best `top_k`, clip probabilities.
+
+    Probabilities are clamped into [0, 1] one by one before the total is
+    checked: a candidate returned with probability 1.01 used to fall outside
+    every calibration bin and score a perfect calibration error.
+
+    The scorer calls this on whatever a model returns, so a model that ignores
+    `top_k` or hands back unclipped numbers is scored as if it had not.
+    """
     from ..chem.checkers import canonical_smiles
 
     best: dict[str, float] = {}
     for candidate in candidates:
         key = canonical_smiles(candidate.smiles) or candidate.smiles
-        probability = max(0.0, float(candidate.probability))
+        probability = float(candidate.probability)
+        if probability != probability:  # NaN
+            probability = 0.0
+        probability = min(1.0, max(0.0, probability))
         best[key] = max(best.get(key, 0.0), probability)
     ranked = sorted(best.items(), key=lambda item: -item[1])[:top_k]
     total = sum(p for _, p in ranked)

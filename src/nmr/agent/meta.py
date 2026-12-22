@@ -33,6 +33,7 @@ import json
 import re
 import shutil
 import subprocess
+import sys
 import tempfile
 import time
 from dataclasses import asdict, dataclass, field
@@ -300,7 +301,12 @@ def _run_tests(scratch: Path) -> str:
     )
     try:
         done = subprocess.run(
-            ["python", "-m", "pytest", "-q", "-p", "no:cacheprovider"],
+            # `sys.executable`, not "python": the loop usually runs inside a
+            # virtualenv that has rdkit, and a bare "python" is whatever is on
+            # PATH. The review was failing every patch with three collection
+            # errors because the system interpreter cannot import rdkit.
+            [sys.executable or "python", "-m", "pytest", "-q",
+             "-p", "no:cacheprovider"],
             cwd=scratch, capture_output=True, text=True,
             timeout=TEST_TIMEOUT, env=environment, check=False,
         )

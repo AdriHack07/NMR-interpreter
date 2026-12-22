@@ -278,10 +278,24 @@ def test_the_grid_keeps_the_best_model_per_niche():
 
 
 def test_the_grid_asks_for_exploration_every_fifth_run():
+    """Counted over the notebook, not over one invocation of the CLI.
+
+    `should_explore` used to take the run index inside the current `--runs`
+    batch, so the default `--runs 1` left it at 0 for ever and the loop never
+    explored at all.
+    """
     grid = NicheGrid([], explore_every=5)
     assert not grid.should_explore(0)
-    assert not grid.should_explore(4)
-    assert grid.should_explore(5)
+    assert not grid.should_explore(3)
+    assert grid.should_explore(4)  # the fifth run of the project
+
+    four_already_done = NicheGrid(
+        [make_entry(f"m{i}", ("peak_text", "smiles", "rules"), 0.0)
+         for i in range(4)],
+        explore_every=5,
+    )
+    # A fresh `--runs 1` invocation, but the fifth run of the project.
+    assert four_already_done.should_explore(0)
 
 
 def test_untried_combinations_exclude_what_has_been_attempted():
@@ -482,7 +496,8 @@ def test_the_researcher_is_told_where_things_stand(tmp_path):
     )
     researcher = StubResearcher(name="stub2")
     loop = ResearchLoop(researcher, paths, LoopConfig(runs=1, trials=1))
-    loop.run_once(5)  # a fifth run: exploration is due
+    # One run is already in the notebook, so index 3 is the project's fifth.
+    loop.run_once(3)
     context = researcher.seen[0]
     assert "earlier" in context.leaderboard
     assert "peak_set x selfies x gnn" in context.niches
@@ -549,7 +564,10 @@ def test_the_next_prompt_does_not_grow_with_each_failure(tmp_path):
     researcher = FailingResearcher(
         ResearcherFailed("agy did not answer within 2400s")
     )
-    loop = ResearchLoop(researcher, paths, LoopConfig(runs=4))
+    # explore_every is pushed out of the way: an exploration run adds the
+    # weak-niche and untried-cell lists, which is a deliberate, bounded block
+    # and not what this test is about.
+    loop = ResearchLoop(researcher, paths, LoopConfig(runs=4, explore_every=50))
     loop.run()
     sizes = [len(context.as_prompt()) for context in researcher.seen]
     # The failures are recorded, so the prompt may gain a line or two, but it
@@ -611,3 +629,79 @@ def test_the_prompt_rules_out_retrieval_explicitly():
     assert "retrieval" not in prompt.split("## Answer format")[1], (
         "the answer format must not offer retrieval as an example family"
     )
+
+
+# --- what the researcher is actually told --------------------------------------
+
+def test_the_prompt_spells_out_every_field_of_the_data():
+    """The best model yet written guessed seven names for the integration,
+    found none of them, and silently scored with the integration discarded."""
+    from nmr.agent.researcher import schema_text
+
+    text = schema_text()
+    for field_name in ("shift", "n_h", "multiplicity", "j_values", "width",
+                       "molecular_formula", "solvent", "field_mhz"):
+        assert field_name in text, field_name
+    assert "INTEGRATION" in text
+    assert "there is no field called integral" in text
+
+    prompt = Context(
+        leaderboard="", niches="", recent="", idea=None, explore=False,
+        inputs=["peak_set"], outputs=["smiles"], already_used_names=[],
+    ).as_prompt()
+    assert "n_h" in prompt
+    assert "top5_2d" in prompt
+    assert "novel_candidate_rate" in prompt
+
+
+def test_an_exploration_run_is_given_the_weak_and_untried_niches(tmp_path):
+    paths = _paths(tmp_path)
+    Notebook(paths.notebook).append(
+        make_entry("earlier", ("peak_set", "selfies", "gnn"), 0.25)
+    )
+    researcher = StubResearcher(name="stub3")
+    loop = ResearchLoop(researcher, paths, LoopConfig(runs=1, trials=1))
+    loop.run_once(3)
+    prompt = researcher.seen[0].as_prompt()
+    assert "peak_set x selfies x gnn" in prompt  # the weakest scored niche
+    assert "never tried at all" in prompt
+    assert researcher.seen[0].untried  # computed, and now actually used
+
+
+def test_the_leaderboard_shows_what_exposes_a_bought_score():
+    from nmr.agent.notebook import metrics_line
+
+    entry = make_entry("retriever", ("peak_set", "smiles", "retrieval"), 0.0)
+    entry.test_metrics = {
+        "top5": 0.0, "top5_2d": 0.0, "mean_best_of_5_tanimoto": 0.375,
+        "formula_match": 0.546, "valid_smiles": 1.0, "coverage": 1.0,
+        "novel_candidate_rate": 0.0, "n_spectra": 200, "scorer_version": 2,
+    }
+    entry.confirmed = False
+    line = metrics_line(entry)
+    for shown in ("formula=0.55", "novel=0.00", "coverage=1.00", "n=200",
+                  "not confirmed"):
+        assert shown in line, shown
+
+
+def test_a_partial_test_run_stays_off_the_leaderboard(tmp_path):
+    paths = _paths(tmp_path)
+    loop = ResearchLoop(StubResearcher(), paths,
+                        LoopConfig(runs=1, trials=1, test_limit=1))
+    entry = loop.run_once(0)
+    assert entry.status == STATUS_SCORED
+    assert entry.confirmed is False
+    # The notebook keeps it; the leaderboard, where runs are compared, does not.
+    assert not paths.leaderboard.exists()
+    assert Notebook(paths.notebook).entries()[-1].model_name == entry.model_name
+
+
+def test_a_full_test_run_reaches_the_leaderboard_with_its_scorer_version(tmp_path):
+    paths = _paths(tmp_path)
+    loop = ResearchLoop(StubResearcher(), paths, LoopConfig(runs=1, trials=1))
+    entry = loop.run_once(0)
+    assert entry.confirmed is True
+    line = json.loads(paths.leaderboard.read_text().splitlines()[-1])
+    assert line["scorer_version"] == 2
+    assert line["confirmed"] is True
+    assert "novel_candidate_rate" in line
