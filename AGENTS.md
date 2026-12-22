@@ -58,6 +58,26 @@ Only a bare call counts, so `model.eval()`, `re.compile(...)`,
 prompt is generated from the same constants by `guardrails.rules_text()`, so
 the rules it is given are always the rules it is judged by.
 
+## Harness runs
+
+`python scripts/run_agent.py --harness-run` asks you for a change to the
+machinery rather than a model. You are shown the notebook's own faults, each
+with an id (F1, F2, ...), and you reply with a unified diff plus a plain-
+language explanation.
+
+- Cite a fault by id. A change with no evidence behind it is rejected.
+- You may patch the files listed in `src/nmr/agent/protected.py` as `SURFACE`,
+  and add files under `src/nmr/agent/` or `tests/`.
+- You may not patch anything in `PROTECTED` there: the scorer, the checkers,
+  the data format, the frozen test set and its manifest, the notebook and
+  leaderboard records, or the review itself. The guardrail file is yours to
+  fix, but the needles that keep generated code away from the frozen test set
+  must stay, and no line you add anywhere may name it.
+- Change one thing. The next harness run can make the next change.
+
+Your patch is applied to a scratch copy, never to the live tree, and `pytest -q`
+has to pass there. Then it waits for Adrien.
+
 ## Current state
 
 The reference models score 0% top-5 on the frozen test set, because they can

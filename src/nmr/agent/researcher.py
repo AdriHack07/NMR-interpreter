@@ -222,7 +222,7 @@ class GeminiResearcher:
         self.name = f"gemini:{model}"
 
     def propose(self, context: Context) -> Proposal:
-        text = self._generate(context.as_prompt())
+        text = self.generate(context.as_prompt())
         data = _extract_json(text)
         return Proposal(
             hypothesis=str(data.get("hypothesis", "")).strip(),
@@ -237,13 +237,15 @@ class GeminiResearcher:
             researcher=self.name,
         )
 
-    def _generate(self, prompt: str) -> str:
+    def generate(self, prompt: str) -> str:
+        """One answer to one prompt. The loop asks for a model with it; a
+        harness run asks for a change to the machinery."""
         body = json.dumps(
             {
                 "contents": [{"role": "user", "parts": [{"text": prompt}]}],
                 "generationConfig": {
                     "temperature": 0.9,
-                    "maxOutputTokens": 8192,
+                    "maxOutputTokens": 32768,
                     "responseMimeType": "application/json",
                 },
             }
@@ -335,7 +337,9 @@ class AntigravityResearcher:
         self._signed_in = done.returncode == 0
         return self._signed_in
 
-    def propose(self, context: Context) -> Proposal:
+    def generate(self, prompt: str) -> str:
+        """One `agy -p` call. The loop asks for a model with it; a harness run
+        asks for a change to the machinery."""
         import subprocess
 
         if not self.check_login():
@@ -345,7 +349,7 @@ class AntigravityResearcher:
             )
         try:
             done = subprocess.run(
-                [self.binary, "-p", context.as_prompt(), "--model", self.model,
+                [self.binary, "-p", prompt, "--model", self.model,
                  "--output-format", "text"],
                 capture_output=True, text=True, timeout=self.timeout, check=False,
             )
@@ -365,11 +369,15 @@ class AntigravityResearcher:
             raise ResearcherFailed(
                 f"{self.binary} exited {done.returncode}: {_tail(done.stderr)}"
             )
+        return done.stdout
+
+    def propose(self, context: Context) -> Proposal:
+        answer = self.generate(context.as_prompt())
         try:
-            data = _extract_json(done.stdout)
+            data = _extract_json(answer)
         except (json.JSONDecodeError, ValueError):
             raise ResearcherFailed(
-                f"{self.binary} did not answer with JSON: {_tail(done.stdout)}"
+                f"{self.binary} did not answer with JSON: {_tail(answer)}"
             ) from None
         return Proposal(
             hypothesis=str(data.get("hypothesis", "")).strip(),
