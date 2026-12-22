@@ -567,3 +567,38 @@ def test_a_placeholder_name_is_never_offered_back_as_already_used(tmp_path):
         name.startswith(NO_PROPOSAL_PREFIX)
         for name in researcher.seen[-1].already_used_names
     )
+
+
+# --- scoring on a sample during the search ----------------------------------
+
+def test_a_search_sample_is_fixed_and_marked_unconfirmed(tmp_path):
+    paths = _paths(tmp_path)
+    loop = ResearchLoop(StubResearcher(), paths,
+                        LoopConfig(runs=1, trials=1, search_sample=1))
+    entry = loop.run_once(0)
+    assert entry.status == STATUS_SCORED
+    assert entry.test_spectra == 1
+    assert entry.confirmed is False
+    # the same sample every run, so two runs can be compared
+    _train, _val, test = loop.data()
+    assert loop.test_for_search(test) == loop.test_for_search(test)
+    assert Notebook(paths.notebook).unconfirmed()[0].model_name == "always_ethanol"
+
+
+def test_a_full_run_is_confirmed_and_confirmation_rescores_everything(tmp_path):
+    paths = _paths(tmp_path)
+    loop = ResearchLoop(StubResearcher(), paths,
+                        LoopConfig(runs=1, trials=1, search_sample=1))
+    sampled = loop.run_once(0)
+    confirmed = loop.confirm("always_ethanol")
+    assert confirmed.confirmed is True
+    assert confirmed.test_spectra == 2
+    assert confirmed.hyperparameters == sampled.hyperparameters
+    assert confirmed.test_metrics["top5"] == pytest.approx(0.5)
+    assert not Notebook(paths.notebook).unconfirmed()
+
+
+def test_confirming_a_model_that_was_never_scored_is_an_error(tmp_path):
+    loop = ResearchLoop(StubResearcher(), _paths(tmp_path), LoopConfig(runs=1))
+    with pytest.raises(ValueError, match="never been scored"):
+        loop.confirm("no_such_model")

@@ -20,6 +20,7 @@ nothing teaches the next run something.
 
 from __future__ import annotations
 
+import random
 import time
 import traceback
 from dataclasses import dataclass
@@ -75,6 +76,14 @@ class LoopConfig:
     test_limit: int = 0  # 0 = the whole frozen test set
     explore_every: int = 5
     commit: bool = False
+    #: Score each search run on this many test spectra instead of all 38,918.
+    #: Scoring the whole frozen set takes about half an hour, which is longer
+    #: than writing and tuning the model; a fixed sample makes runs comparable
+    #: to each other, and anything that looks good is confirmed on the full set
+    #: afterwards. 0 keeps scoring every run on everything.
+    search_sample: int = 0
+    #: Fixed, so every run is scored on the same sample.
+    sample_seed: int = 20261222
 
 
 class ResearchLoop:
@@ -92,6 +101,7 @@ class ResearchLoop:
         self._train: list[Record] | None = None
         self._validation: list[Record] | None = None
         self._test: list[Record] | None = None
+        self._sample: list[Record] | None = None
 
     # -- data, loaded once ---------------------------------------------------
 
@@ -109,6 +119,17 @@ class ResearchLoop:
             if self.config.test_limit:
                 self._test = self._test[: self.config.test_limit]
         return self._train, self._validation or [], self._test or []
+
+    def test_for_search(self, test: list[Record]) -> list[Record]:
+        """The spectra one search run is scored on: a fixed random sample when
+        `search_sample` is set, otherwise the whole frozen test set."""
+        n = self.config.search_sample
+        if not n or n >= len(test):
+            return test
+        if self._sample is None:
+            rng = random.Random(self.config.sample_seed)
+            self._sample = rng.sample(test, n)
+        return self._sample
 
     # -- one run -------------------------------------------------------------
 
@@ -220,8 +241,14 @@ class ResearchLoop:
                       f"({result.searcher})")
             model = model_class(**entry.hyperparameters)
             model.fit(train)
-            print(f"  scoring on {len(test)} frozen test spectra")
-            report = evaluate(model, test, dataset_name=Path(self.paths.test).stem)
+            scored_on = self.test_for_search(test)
+            entry.test_spectra = len(scored_on)
+            entry.confirmed = len(scored_on) == len(test)
+            print(f"  scoring on {len(scored_on)} "
+                  + ("frozen test spectra" if entry.confirmed
+                     else f"of the {len(test)} frozen test spectra"))
+            report = evaluate(model, scored_on,
+                              dataset_name=Path(self.paths.test).stem)
             entry.test_metrics = report.metrics
             entry.status = STATUS_SCORED
             self._append_leaderboard(entry)
@@ -242,6 +269,42 @@ class ResearchLoop:
             print(f"  {entry.model_name}: {entry.status} "
                   f"in {time.time() - started:.0f}s")
         return entries
+
+    def confirm(self, model_name: str) -> Entry:
+        """Re-score a model that looked good on the sample, on the whole frozen
+        test set, and write a confirmed entry for it."""
+        previous = next(
+            (e for e in reversed(self.notebook.scored())
+             if e.model_name == model_name),
+            None,
+        )
+        if previous is None:
+            raise ValueError(f"{model_name} has never been scored")
+        discover()
+        model_class = get_model(model_name)
+        train, _validation, test = self.data()
+        model = model_class(**previous.hyperparameters)
+        model.fit(train)
+        print(f"  confirming {model_name} on all {len(test)} frozen test spectra")
+        report = evaluate(model, test, dataset_name=Path(self.paths.test).stem)
+        entry = Entry(
+            run_id=_run_id(),
+            hypothesis=previous.hypothesis,
+            model_name=model_name,
+            status=STATUS_SCORED,
+            niche=previous.niche,
+            notes=f"confirmation of the {previous.test_spectra}-spectrum "
+                  f"sample scored on {previous.timestamp}",
+            researcher=previous.researcher,
+            hyperparameters=previous.hyperparameters,
+            code_path=previous.code_path,
+            test_metrics=report.metrics,
+            test_spectra=len(test),
+            confirmed=True,
+        )
+        self.notebook.append(entry)
+        self._append_leaderboard(entry)
+        return entry
 
     # -- helpers --------------------------------------------------------------
 

@@ -42,6 +42,13 @@ def main(argv: list[str] | None = None) -> int:
                         help="hyperparameter trials per experiment")
     parser.add_argument("--test-limit", type=int, default=0,
                         help="score on only the first N test spectra")
+    parser.add_argument("--search-sample", type=int, default=0,
+                        help="score each search run on a fixed random sample of "
+                             "N test spectra instead of all of them; confirm "
+                             "anything promising with --confirm")
+    parser.add_argument("--confirm", metavar="MODEL", default=None,
+                        help="re-score a model on the whole frozen test set "
+                             "and exit")
     parser.add_argument("--explore-every", type=int, default=5,
                         help="every Nth run aims at a weak or empty niche")
     parser.add_argument("--status", action="store_true",
@@ -73,14 +80,25 @@ def main(argv: list[str] | None = None) -> int:
             trials=args.trials,
             test_limit=args.test_limit,
             explore_every=args.explore_every,
+            search_sample=args.search_sample,
         ),
     )
+    if args.confirm:
+        entry = loop.confirm(args.confirm)
+        print(f"{entry.model_name}: top5={entry.test_metrics.get('top5', 0):.4f} "
+              f"tanimoto={entry.test_metrics.get('mean_best_of_5_tanimoto', 0):.3f} "
+              f"on all {entry.test_spectra} frozen test spectra")
+        return 0
+
     entries = loop.run()
     scored = [e for e in entries if e.status == "scored"]
     print(f"\n{len(scored)} of {len(entries)} runs produced a score")
     for entry in scored:
         print(f"  {entry.model_name}: top5={entry.test_metrics.get('top5', 0):.4f} "
-              f"tanimoto={entry.test_metrics.get('mean_best_of_5_tanimoto', 0):.3f}")
+              f"tanimoto={entry.test_metrics.get('mean_best_of_5_tanimoto', 0):.3f}"
+              + ("" if entry.confirmed
+                 else f" (sample of {entry.test_spectra}; confirm with "
+                      f"--confirm {entry.model_name})"))
     return 0
 
 

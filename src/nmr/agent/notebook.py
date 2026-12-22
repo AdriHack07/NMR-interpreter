@@ -43,6 +43,11 @@ class Entry:
     val_metrics: dict[str, float] = field(default_factory=dict)
     test_metrics: dict[str, float] = field(default_factory=dict)
     error: str | None = None
+    #: How many spectra the test metrics are from, and whether that was the
+    #: whole frozen test set. A run scored on a search sample is a signal, not
+    #: a result: it has to be confirmed on the full set before it counts.
+    test_spectra: int = 0
+    confirmed: bool = True
     researcher: str = "scripted"
     notes: str = ""
     timestamp: str = field(default_factory=lambda: time.strftime("%Y%m%d-%H%M%S"))
@@ -88,6 +93,12 @@ class Notebook:
 
     def scored(self) -> list[Entry]:
         return [e for e in self.entries() if e.status == STATUS_SCORED]
+
+    def unconfirmed(self) -> list[Entry]:
+        """Scored on a search sample and never re-scored on the whole set."""
+        confirmed = {e.model_name for e in self.scored() if e.confirmed}
+        return [e for e in self.scored()
+                if not e.confirmed and e.model_name not in confirmed]
 
     def best(self, n: int = 10) -> list[Entry]:
         return sorted(self.scored(), key=lambda e: -e.score)[:n]
@@ -170,6 +181,8 @@ def leaderboard_lines(notebook: Notebook, n: int = 10) -> str:
             f"top1={entry.test_metrics.get('top1', 0.0):.3f} "
             f"top5={entry.test_metrics.get('top5', 0.0):.3f} "
             f"tanimoto={entry.test_metrics.get('mean_best_of_5_tanimoto', 0.0):.3f}"
+            + ("" if entry.confirmed
+               else f" (sample of {entry.test_spectra}, not confirmed)")
         )
     return "\n".join(rows)
 
