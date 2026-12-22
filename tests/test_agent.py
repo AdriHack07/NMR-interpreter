@@ -16,7 +16,12 @@ sys.path.insert(0, str(ROOT / "src"))
 
 from nmr.agent import guardrails  # noqa: E402
 from nmr.agent.inbox import Inbox, write_report  # noqa: E402
-from nmr.agent.loop import LoopConfig, LoopPaths, ResearchLoop  # noqa: E402
+from nmr.agent.loop import (  # noqa: E402
+    NO_PROPOSAL_PREFIX,
+    LoopConfig,
+    LoopPaths,
+    ResearchLoop,
+)
 from nmr.agent.notebook import (  # noqa: E402
     Entry,
     NicheGrid,
@@ -26,6 +31,7 @@ from nmr.agent.notebook import (  # noqa: E402
 from nmr.agent.researcher import (  # noqa: E402
     Context,
     Proposal,
+    ResearcherFailed,
     ScriptedResearcher,
     _extract_json,
     build_researcher,
@@ -104,6 +110,54 @@ def test_guardrails_reject_eval_and_open():
     assert not guardrails.check(
         GOOD_MODULE.replace("return self", "open('x', 'w'); return self")
     )
+
+
+def test_guardrails_allow_ordinary_torch_and_re_calls():
+    """model.eval(), torch.compile() and re.compile() are not the builtins
+    eval() and compile(); three proposals were thrown away over this."""
+    source = GOOD_MODULE.replace(
+        "        def fit(self, records):\n            return self",
+        textwrap.dedent(
+            """\
+                    def fit(self, records):
+                        import re
+                        import torch
+
+                        pattern = re.compile(r"[A-Z]")
+                        module = torch.nn.Linear(2, 2)
+                        module.eval()
+                        compiled = torch.compile(module)
+                        value = getattr(self, "confidence", 0.5)
+                        return self
+            """
+        ).rstrip("\n"),
+    )
+    verdict = guardrails.check(source)
+    assert verdict, verdict.reason
+
+
+def test_guardrails_still_reject_the_builtins_that_matter():
+    for call in ("eval('1')", "exec('x=1')", "open('x', 'w')", "__import__('os')"):
+        source = GOOD_MODULE.replace("return self", f"{call}; return self", 1)
+        verdict = guardrails.check(source)
+        assert not verdict, call
+        assert "builtin" in verdict.reason
+
+
+def test_guardrails_say_each_problem_once():
+    source = GOOD_MODULE.replace(
+        "return self", "eval('1'); eval('2'); eval('3'); return self", 1
+    )
+    verdict = guardrails.check(source)
+    assert len(verdict.reasons) == 1
+
+
+def test_the_prompt_states_the_rules_the_check_enforces():
+    rules = guardrails.rules_text()
+    for name in guardrails.FORBIDDEN_CALLS:
+        assert f"{name}()" in rules
+    assert "numpy" in rules and "rdkit" in rules
+    assert "register_model" in rules
 
 
 def test_guardrails_reject_code_with_no_model():
@@ -437,3 +491,123 @@ def test_the_researcher_is_told_where_things_stand(tmp_path):
     prompt = context.as_prompt()
     assert "must explore" in prompt
     assert "register_model" in prompt
+
+
+# --- a run that never got a proposal ----------------------------------------
+
+class FailingResearcher:
+    """Stands in for `agy` timing out."""
+
+    name = "failing"
+
+    def __init__(self, error: Exception | None = None):
+        self.error = error or ResearcherFailed("agy did not answer within 2400s")
+        self.seen: list[Context] = []
+
+    def propose(self, context: Context) -> Proposal:
+        self.seen.append(context)
+        raise self.error
+
+
+def test_a_run_with_no_proposal_is_named_and_keeps_the_reason_short(tmp_path):
+    paths = _paths(tmp_path)
+    long_error = ResearcherFailed("timed out. " + "the whole prompt " * 200)
+    loop = ResearchLoop(FailingResearcher(long_error), paths, LoopConfig(runs=1))
+    entry = loop.run_once(0)
+    assert entry.status == "broken"
+    assert entry.model_name.startswith(NO_PROPOSAL_PREFIX)
+    assert entry.model_name != "-"
+    assert len(entry.error) <= 161
+
+
+def test_a_failed_run_does_not_consume_an_idea(tmp_path):
+    paths = _paths(tmp_path)
+    paths.inbox.write_text(INBOX)
+    loop = ResearchLoop(FailingResearcher(), paths, LoopConfig(runs=1))
+    entry = loop.run_once(0)
+    assert entry.idea_id == "first-idea"
+    assert "## [ ] First idea" in paths.inbox.read_text()
+    assert Inbox(paths.inbox).pending(), "the idea must still be waiting"
+    assert not list(paths.reports.glob("*.md"))
+
+
+def test_a_rejected_proposal_does_not_consume_an_idea(tmp_path):
+    paths = _paths(tmp_path)
+    paths.inbox.write_text(INBOX)
+    bad = GOOD_MODULE.replace(
+        "from nmr.registry import register_model",
+        "import socket\nfrom nmr.registry import register_model",
+    )
+    loop = ResearchLoop(StubResearcher(bad, "bad_model"), paths, LoopConfig(runs=1))
+    entry = loop.run_once(0)
+    assert entry.status == "rejected"
+    assert "## [ ] First idea" in paths.inbox.read_text()
+
+
+def test_the_next_prompt_does_not_grow_with_each_failure(tmp_path):
+    paths = _paths(tmp_path)
+    researcher = FailingResearcher(
+        ResearcherFailed("agy did not answer within 2400s")
+    )
+    loop = ResearchLoop(researcher, paths, LoopConfig(runs=4))
+    loop.run()
+    sizes = [len(context.as_prompt()) for context in researcher.seen]
+    # The failures are recorded, so the prompt may gain a line or two, but it
+    # must not carry the failed command and its own prompt along with it.
+    assert max(sizes) - min(sizes) < 400, sizes
+    assert "You are the researcher" not in researcher.seen[-1].recent
+
+
+def test_a_placeholder_name_is_never_offered_back_as_already_used(tmp_path):
+    paths = _paths(tmp_path)
+    researcher = FailingResearcher()
+    loop = ResearchLoop(researcher, paths, LoopConfig(runs=2))
+    loop.run()
+    assert not any(
+        name.startswith(NO_PROPOSAL_PREFIX)
+        for name in researcher.seen[-1].already_used_names
+    )
+
+
+# --- scoring on a sample during the search ----------------------------------
+
+def test_a_search_sample_is_fixed_and_marked_unconfirmed(tmp_path):
+    paths = _paths(tmp_path)
+    loop = ResearchLoop(StubResearcher(), paths,
+                        LoopConfig(runs=1, trials=1, search_sample=1))
+    entry = loop.run_once(0)
+    assert entry.status == STATUS_SCORED
+    assert entry.test_spectra == 1
+    assert entry.confirmed is False
+    # the same sample every run, so two runs can be compared
+    _train, _val, test = loop.data()
+    assert loop.test_for_search(test) == loop.test_for_search(test)
+    assert Notebook(paths.notebook).unconfirmed()[0].model_name == "always_ethanol"
+
+
+def test_a_full_run_is_confirmed_and_confirmation_rescores_everything(tmp_path):
+    paths = _paths(tmp_path)
+    loop = ResearchLoop(StubResearcher(), paths,
+                        LoopConfig(runs=1, trials=1, search_sample=1))
+    sampled = loop.run_once(0)
+    confirmed = loop.confirm("always_ethanol")
+    assert confirmed.confirmed is True
+    assert confirmed.test_spectra == 2
+    assert confirmed.hyperparameters == sampled.hyperparameters
+    assert confirmed.test_metrics["top5"] == pytest.approx(0.5)
+    assert not Notebook(paths.notebook).unconfirmed()
+
+
+def test_confirming_a_model_that_was_never_scored_is_an_error(tmp_path):
+    loop = ResearchLoop(StubResearcher(), _paths(tmp_path), LoopConfig(runs=1))
+    with pytest.raises(ValueError, match="never been scored"):
+        loop.confirm("no_such_model")
+
+
+def test_the_prompt_rules_out_retrieval_explicitly():
+    prompt = _context().as_prompt()
+    assert "0% top-5" in prompt
+    assert "Retrieval" in prompt
+    assert "retrieval" not in prompt.split("## Answer format")[1], (
+        "the answer format must not offer retrieval as an example family"
+    )

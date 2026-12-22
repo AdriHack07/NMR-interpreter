@@ -20,6 +20,7 @@ nothing teaches the next run something.
 
 from __future__ import annotations
 
+import random
 import time
 import traceback
 from dataclasses import dataclass
@@ -40,9 +41,20 @@ from .notebook import (
     STATUS_BROKEN,
     STATUS_REJECTED,
     STATUS_SCORED,
+    STATUS_SKIPPED,
     leaderboard_lines,
 )
-from .researcher import Context, Proposal, QuotaExhausted, Researcher
+
+#: Model name given to a run that never got a proposal, so it is a real name in
+#: the notebook rather than "-", and is never offered back as "already used".
+NO_PROPOSAL_PREFIX = "no_proposal_"
+from .researcher import (
+    Context,
+    Proposal,
+    QuotaExhausted,
+    Researcher,
+    ResearcherFailed,
+)
 from .tuning import tune
 
 
@@ -64,6 +76,14 @@ class LoopConfig:
     test_limit: int = 0  # 0 = the whole frozen test set
     explore_every: int = 5
     commit: bool = False
+    #: Score each search run on this many test spectra instead of all 38,918.
+    #: Scoring the whole frozen set takes about half an hour, which is longer
+    #: than writing and tuning the model; a fixed sample makes runs comparable
+    #: to each other, and anything that looks good is confirmed on the full set
+    #: afterwards. 0 keeps scoring every run on everything.
+    search_sample: int = 0
+    #: Fixed, so every run is scored on the same sample.
+    sample_seed: int = 20261222
 
 
 class ResearchLoop:
@@ -81,6 +101,7 @@ class ResearchLoop:
         self._train: list[Record] | None = None
         self._validation: list[Record] | None = None
         self._test: list[Record] | None = None
+        self._sample: list[Record] | None = None
 
     # -- data, loaded once ---------------------------------------------------
 
@@ -99,6 +120,17 @@ class ResearchLoop:
                 self._test = self._test[: self.config.test_limit]
         return self._train, self._validation or [], self._test or []
 
+    def test_for_search(self, test: list[Record]) -> list[Record]:
+        """The spectra one search run is scored on: a fixed random sample when
+        `search_sample` is set, otherwise the whole frozen test set."""
+        n = self.config.search_sample
+        if not n or n >= len(test):
+            return test
+        if self._sample is None:
+            rng = random.Random(self.config.sample_seed)
+            self._sample = rng.sample(test, n)
+        return self._sample
+
     # -- one run -------------------------------------------------------------
 
     def context(self, run_index: int, idea: Idea | None) -> Context:
@@ -110,14 +142,17 @@ class ResearchLoop:
             niches=grid.summary(),
             recent="\n".join(
                 f"  {e.model_name}: {e.status}"
-                + (f" ({e.error})" if e.error else "")
+                + (f" ({_short(e.error)})" if e.error else "")
                 for e in recent
             ) or "  nothing yet",
             idea=idea.text if idea else None,
             explore=grid.should_explore(run_index) and idea is None,
             inputs=list(available_inputs()),
             outputs=list(available_outputs()),
-            already_used_names=sorted(self.notebook.tried_model_names()),
+            already_used_names=sorted(
+                name for name in self.notebook.tried_model_names()
+                if name and not name.startswith(NO_PROPOSAL_PREFIX)
+            ),
         )
 
     def run_once(self, run_index: int = 0) -> Entry:
@@ -131,16 +166,27 @@ class ResearchLoop:
                   "a real researcher; this run uses the seed bank instead")
         context = self.context(run_index, idea)
 
+        run_id = _run_id()
         try:
             proposal = self.researcher.propose(context)
-        except QuotaExhausted as error:
+        except Exception as error:  # noqa: BLE001 - a bad run must not stop the loop
+            # No proposal is not the same as a broken model, and it must not
+            # cost Adrien an idea: the idea stays in the inbox for the next run.
+            status = (STATUS_SKIPPED if isinstance(error, QuotaExhausted)
+                      else STATUS_BROKEN)
+            reason = _short(f"{type(error).__name__}: {error}"
+                            if not isinstance(error, (QuotaExhausted, ResearcherFailed))
+                            else str(error))
+            print(f"  no usable proposal: {reason}")
+            if idea:
+                print(f"  your idea stays in the inbox: {idea.title}")
             return self.notebook.append(
                 Entry(
-                    run_id=_run_id(),
+                    run_id=run_id,
                     hypothesis="(no proposal)",
-                    model_name="-",
-                    status="skipped",
-                    error=str(error),
+                    model_name=f"{NO_PROPOSAL_PREFIX}{run_id}",
+                    status=status,
+                    error=reason,
                     researcher=getattr(self.researcher, "name", "unknown"),
                     idea_id=idea.slug if idea else None,
                     idea_source="user" if idea else "agent",
@@ -148,7 +194,7 @@ class ResearchLoop:
             )
 
         entry = Entry(
-            run_id=_run_id(),
+            run_id=run_id,
             hypothesis=proposal.hypothesis,
             model_name=proposal.model_name,
             status=STATUS_BROKEN,
@@ -195,8 +241,14 @@ class ResearchLoop:
                       f"({result.searcher})")
             model = model_class(**entry.hyperparameters)
             model.fit(train)
-            print(f"  scoring on {len(test)} frozen test spectra")
-            report = evaluate(model, test, dataset_name=Path(self.paths.test).stem)
+            scored_on = self.test_for_search(test)
+            entry.test_spectra = len(scored_on)
+            entry.confirmed = len(scored_on) == len(test)
+            print(f"  scoring on {len(scored_on)} "
+                  + ("frozen test spectra" if entry.confirmed
+                     else f"of the {len(test)} frozen test spectra"))
+            report = evaluate(model, scored_on,
+                              dataset_name=Path(self.paths.test).stem)
             entry.test_metrics = report.metrics
             entry.status = STATUS_SCORED
             self._append_leaderboard(entry)
@@ -217,6 +269,42 @@ class ResearchLoop:
             print(f"  {entry.model_name}: {entry.status} "
                   f"in {time.time() - started:.0f}s")
         return entries
+
+    def confirm(self, model_name: str) -> Entry:
+        """Re-score a model that looked good on the sample, on the whole frozen
+        test set, and write a confirmed entry for it."""
+        previous = next(
+            (e for e in reversed(self.notebook.scored())
+             if e.model_name == model_name),
+            None,
+        )
+        if previous is None:
+            raise ValueError(f"{model_name} has never been scored")
+        discover()
+        model_class = get_model(model_name)
+        train, _validation, test = self.data()
+        model = model_class(**previous.hyperparameters)
+        model.fit(train)
+        print(f"  confirming {model_name} on all {len(test)} frozen test spectra")
+        report = evaluate(model, test, dataset_name=Path(self.paths.test).stem)
+        entry = Entry(
+            run_id=_run_id(),
+            hypothesis=previous.hypothesis,
+            model_name=model_name,
+            status=STATUS_SCORED,
+            niche=previous.niche,
+            notes=f"confirmation of the {previous.test_spectra}-spectrum "
+                  f"sample scored on {previous.timestamp}",
+            researcher=previous.researcher,
+            hyperparameters=previous.hyperparameters,
+            code_path=previous.code_path,
+            test_metrics=report.metrics,
+            test_spectra=len(test),
+            confirmed=True,
+        )
+        self.notebook.append(entry)
+        self._append_leaderboard(entry)
+        return entry
 
     # -- helpers --------------------------------------------------------------
 
@@ -252,13 +340,28 @@ class ResearchLoop:
 
     def _finish(self, entry: Entry, idea: Idea | None) -> Entry:
         self.notebook.append(entry)
-        if idea:
-            best = max((e.score for e in self.notebook.scored()), default=0.0)
-            report = write_report(self.paths.reports, idea, entry,
-                                  baseline_top5=max(0.0, best - 0.001))
-            self.inbox.mark_done(idea, _outcome_line(entry))
-            print(f"  report for you: {report}")
+        if not idea:
+            return entry
+        if entry.status != STATUS_SCORED:
+            # A run that never reached a score tells us nothing about the idea,
+            # so the box stays unticked and the next run picks it up again.
+            print(f"  your idea stays in the inbox: {idea.title} "
+                  f"({entry.status})")
+            return entry
+        best = max((e.score for e in self.notebook.scored()), default=0.0)
+        report = write_report(self.paths.reports, idea, entry,
+                              baseline_top5=max(0.0, best - 0.001))
+        self.inbox.mark_done(idea, _outcome_line(entry))
+        print(f"  report for you: {report}")
         return entry
+
+
+def _short(text: str | None, limit: int = 160) -> str:
+    """A reason short enough to keep in the notebook and quote in the next
+    prompt. A full command line, prompt included, used to go in here, so every
+    failure made the following prompt bigger than the one that failed."""
+    cleaned = " ".join((text or "").split())
+    return cleaned if len(cleaned) <= limit else cleaned[: limit - 1] + "\u2026"
 
 
 def _outcome_line(entry: Entry) -> str:
