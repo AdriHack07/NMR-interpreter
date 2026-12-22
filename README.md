@@ -241,5 +241,16 @@ a signal rather than a result.
 - NMRShiftDB2 stores one shift per assigned proton; protons on the same atom
   are collapsed into one peak with an integration.
 - Experimental peak lists routinely omit OH and NH protons, so
-  `integration_consistent` only requires the candidate to have *at least* as
-  many protons as the spectrum reports.
+  `integration_consistent` lets a candidate have more protons than were
+  reported — but only as many more as it has exchangeable ones (on N, O or S),
+  plus one for overlapping multiplets. It is bounded both ways: before scorer
+  v2, C50H102 passed on nearly every spectrum in the set.
+- Scoring reports 2D connectivity accuracy (`top5_2d`, the first InChIKey
+  block) beside the strict full-InChIKey accuracy. A 1D proton spectrum in an
+  achiral solvent cannot distinguish enantiomers, and the splits are built on
+  the 2D key, so marking the right connectivity wrong for the wrong
+  stereocentre was scoring something the experiment cannot see.
+- Every number is also reported by dataset source and by heavy-atom count.
+  Half the frozen test set is NMRShiftDB2, which carries no J-values and no
+  multiplicities, and the molecules run from ten heavy atoms to over thirty; a
+  single pooled average over 38,918 such spectra says very little.

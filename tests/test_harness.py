@@ -207,3 +207,109 @@ def test_shift_text_parsing():
     assert peaks[0].j_values == (6.7,)
     assert peaks[2].shift == pytest.approx((2.37 + 2.79) / 2)
     assert peaks[2].n_h == 4
+
+
+# --- scorer v2: what a model can no longer buy --------------------------------
+
+class _Answers:
+    """A model that returns whatever it is handed, however rude."""
+
+    input_representation = "none"
+    output_representation = "smiles"
+    family = "adversarial"
+
+    def __init__(self, candidates, name="adversarial"):
+        self._candidates = candidates
+        self.name = name
+
+    def describe(self):
+        return {"name": self.name}
+
+    def predict(self, spectrum, top_k=5):
+        return list(self._candidates)
+
+
+def test_a_hundred_candidates_are_scored_as_five():
+    """v1 took the best of however many SMILES a model returned, so similarity
+    could be raised by returning a hundred of them."""
+    wide = [Candidate("CCO", 0.01)] + [
+        Candidate(smiles, 0.01)
+        for smiles in ("CCC", "CCCC", "CCCCC", "CCCCCC", "CCCCCCC", "CCCCCCCC")
+    ] * 15
+    # "CCO" is last, so a scorer that honours top_k cannot see it.
+    report = evaluate(_Answers(list(reversed(wide))), [ETHANOL],
+                      dataset_name="self")
+    assert report.metrics["top5"] == 0.0
+    assert report.metrics["mean_best_of_5_tanimoto"] < 0.5
+
+
+def test_a_probability_above_one_cannot_escape_the_calibration_bins():
+    """1.01 used to fall outside every bin and score a perfect ECE."""
+    report = evaluate(_Answers([Candidate("CCCCCCCC", 1.01)]), BANK,
+                      dataset_name="self")
+    assert report.metrics["mean_top1_probability"] == pytest.approx(1.0)
+    assert report.metrics["ece"] == pytest.approx(1.0)
+    assert report.metrics["brier"] == pytest.approx(1.0)
+
+
+def test_abstaining_shows_up_as_coverage_not_as_perfect_calibration():
+    silent = evaluate(_Answers([]), BANK, dataset_name="self")
+    assert silent.metrics["coverage"] == 0.0
+    assert silent.metrics["top5"] == 0.0
+    # Nothing was answered, so there is nothing to be calibrated about; the
+    # abstention is visible in coverage instead of hidden in a zero ECE.
+    assert silent.metrics["ece"] == 0.0
+    assert silent.metrics["mean_best_of_5_tanimoto_answered"] == 0.0
+
+
+def test_the_objective_does_not_reward_similarity_bought_by_losing_the_formula():
+    """The best score so far came from dropping formula_match to 0.55."""
+    from nmr.agent.tuning import objective_value
+
+    honest = {"top5_2d": 0.0, "formula_match": 1.0, "coverage": 1.0,
+              "mean_best_of_5_tanimoto_answered": 0.27}
+    analogues = {"top5_2d": 0.0, "formula_match": 0.55, "coverage": 1.0,
+                 "mean_best_of_5_tanimoto_answered": 0.375}
+    assert objective_value(honest) > objective_value(analogues)
+    # And a real hit still beats any amount of similarity.
+    assert objective_value({"top5_2d": 0.001}) > objective_value(honest)
+
+
+def test_integration_consistency_is_bounded_on_both_sides():
+    # C50H102 used to pass on almost every spectrum.
+    assert not integration_consistent("CCCCCCCCCCCCCCCCCCCC", 6)
+    assert integration_consistent("CCO", 5)  # the OH proton was not reported
+    assert integration_consistent("CCO", 6)
+    assert not integration_consistent("C", 12)
+
+
+def test_the_right_connectivity_with_the_wrong_enantiomer_is_scored_as_such():
+    """1H NMR in an achiral solvent cannot tell the enantiomers apart, so the
+    2D numbers credit the answer and the strict numbers do not."""
+    chiral = make_record("C[C@H](O)CC", [(3.8, 1), (1.2, 3)], "butanol")
+    mirrored = _Answers([Candidate("C[C@@H](O)CC", 0.9)])
+    report = evaluate(mirrored, [chiral], dataset_name="self")
+    assert report.metrics["top1"] == 0.0
+    assert report.metrics["top1_2d"] == 1.0
+    assert report.metrics["top5_2d"] == 1.0
+
+
+def test_novelty_separates_a_retriever_from_a_generator():
+    from nmr.eval.evaluate import training_skeletons
+
+    known = training_skeletons(BANK)
+    retriever = evaluate(_Answers([Candidate("CCO", 0.5)]), BANK,
+                         dataset_name="self", known_skeletons=known)
+    assert retriever.metrics["novel_candidate_rate"] == 0.0
+    generator = evaluate(_Answers([Candidate("CCCCCCCC", 0.5)]), BANK,
+                         dataset_name="self", known_skeletons=known)
+    assert generator.metrics["novel_candidate_rate"] == 1.0
+
+
+def test_scores_are_reported_by_source_and_by_molecule_size():
+    model = PeakRetrievalModel().fit(BANK)
+    report = evaluate(model, BANK, dataset_name="self")
+    assert report.metrics["scorer_version"] == 2
+    assert report.strata["source"]["test"]["n_spectra"] == 3
+    assert report.strata["source"]["test"]["top5_2d"] == 1.0
+    assert "<=10" in report.strata["heavy_atoms"]

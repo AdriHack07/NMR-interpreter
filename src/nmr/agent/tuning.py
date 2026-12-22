@@ -23,9 +23,32 @@ from typing import Any, Callable, Sequence
 from ..data.schema import Record
 from ..eval.evaluate import evaluate
 
-# What the inner loop maximises on the validation split.
+# What the inner loop maximises on the validation split, and what ranks the
+# leaderboard. Three things changed with scorer v2:
+#
+#   * top-5 is counted on 2D connectivity, because 1D 1H NMR cannot distinguish
+#     enantiomers and the strict key was marking correct answers wrong;
+#   * the similarity tie-break is multiplied by formula_match, because the best
+#     score so far was bought by dropping formula match from 1.00 to 0.55 and
+#     returning wrong-formula analogues that share fingerprint bits — the
+#     formula is given, so a candidate that ignores it is not a candidate;
+#   * similarity is the one measured on answered spectra, so a model that
+#     answers 30% of the time at 0.8 is not beaten by one that guesses
+#     everything at 0.37. Coverage still enters, as a square root, so that
+#     answering one spectrum in a thousand very well does not win either.
+#
+# Calibration is reported but deliberately not optimised: expected calibration
+# error is minimised by never being confident, and an abstention mechanism
+# tuned against it would be tuned to say nothing.
 def objective_value(metrics: dict[str, float]) -> float:
-    return metrics.get("top5", 0.0) + 0.001 * metrics.get("mean_best_of_5_tanimoto", 0.0)
+    top5 = metrics.get("top5_2d", metrics.get("top5", 0.0))
+    similarity = metrics.get(
+        "mean_best_of_5_tanimoto_answered",
+        metrics.get("mean_best_of_5_tanimoto", 0.0),
+    )
+    formula = metrics.get("formula_match", 0.0)
+    coverage = metrics.get("coverage", 0.0)
+    return top5 + 0.001 * formula * similarity * coverage ** 0.5
 
 
 @dataclass

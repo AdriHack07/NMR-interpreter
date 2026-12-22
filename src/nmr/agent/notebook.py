@@ -17,6 +17,8 @@ from dataclasses import asdict, dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
 
+from ..eval.evaluate import SCORER_VERSION
+
 # The axis a model is placed on. A niche is one cell of the grid.
 NICHE_AXES = ("input_representation", "output_representation", "family")
 
@@ -42,6 +44,11 @@ class Entry:
     hyperparameters: dict[str, Any] = field(default_factory=dict)
     val_metrics: dict[str, float] = field(default_factory=dict)
     test_metrics: dict[str, float] = field(default_factory=dict)
+    #: The same accuracy figures split by dataset source and heavy-atom count,
+    #: as the scorer reports them. One pooled average over spectra from ten to
+    #: thirty-plus heavy atoms, half of them without J-values, says too little
+    #: to steer the search.
+    strata: dict[str, Any] = field(default_factory=dict)
     error: str | None = None
     #: How many spectra the test metrics are from, and whether that was the
     #: whole frozen test set. A run scored on a search sample is a signal, not
@@ -64,11 +71,12 @@ class Entry:
 
     @property
     def score(self) -> float:
-        """What the loop optimises: top-5 on the frozen test set, with
-        best-of-5 similarity as the tie-break while every model scores zero."""
-        top5 = float(self.test_metrics.get("top5", 0.0))
-        tanimoto = float(self.test_metrics.get("mean_best_of_5_tanimoto", 0.0))
-        return top5 + 0.001 * tanimoto
+        """What the loop optimises. One definition, in `tuning.objective_value`,
+        so the inner loop and the leaderboard cannot rank models differently —
+        they used to agree only by coincidence."""
+        from .tuning import objective_value
+
+        return objective_value(self.test_metrics)
 
 
 class Notebook:
@@ -120,7 +128,10 @@ class NicheGrid:
     """
 
     def __init__(self, entries: Sequence[Entry], explore_every: int = 5) -> None:
-        self.explore_every = explore_every
+        self.explore_every = max(1, explore_every)
+        #: Runs already in the notebook, so exploration is counted over the
+        #: whole history rather than over one CLI invocation.
+        self.runs_recorded = len(entries)
         self.best_by_niche: dict[tuple[str, str, str], Entry] = {}
         self.attempts: dict[tuple[str, str, str], int] = {}
         for entry in entries:
@@ -140,8 +151,15 @@ class NicheGrid:
         return len(self.best_by_niche)
 
     def should_explore(self, run_index: int) -> bool:
-        """True when this run must go to an empty or weak niche."""
-        return run_index > 0 and run_index % self.explore_every == 0
+        """True when this run must go to an empty or weak niche.
+
+        Counted over every run in the notebook, not over the runs in this
+        invocation of the CLI: `--runs 1`, the default, meant `run_index` was
+        always 0 and the loop never explored once.
+        """
+        return (self.runs_recorded + run_index) % self.explore_every == (
+            self.explore_every - 1
+        )
 
     def weakest(self, n: int = 5) -> list[tuple[tuple[str, str, str], float]]:
         return sorted(
@@ -165,12 +183,39 @@ class NicheGrid:
             return "no niche has a scored model yet"
         lines = []
         for niche, entry in sorted(self.best_by_niche.items(), key=lambda i: -i[1].score):
-            lines.append(
-                f"  {' x '.join(niche)}: {entry.model_name} "
-                f"top5={entry.test_metrics.get('top5', 0.0):.3f} "
-                f"tanimoto={entry.test_metrics.get('mean_best_of_5_tanimoto', 0.0):.3f}"
-            )
+            lines.append(f"  {' x '.join(niche)}: {entry.model_name} "
+                         f"{metrics_line(entry)}")
         return "\n".join(lines)
+
+
+def metrics_line(entry: Entry) -> str:
+    """The metrics a reader needs to tell a real result from a bought one.
+
+    top-5 and similarity alone hid everything that exposes a bad model: a
+    retriever with no novel candidates at all, a model that bought similarity
+    by ignoring the given formula, one that answered 4% of the spectra, and a
+    figure from a 200-spectrum sample sitting next to one from all 38,918.
+    """
+    m = entry.test_metrics
+    parts = [
+        f"top5_2d={m.get('top5_2d', m.get('top5', 0.0)):.3f}",
+        f"top5={m.get('top5', 0.0):.3f}",
+        f"tanimoto={m.get('mean_best_of_5_tanimoto', 0.0):.3f}",
+        f"formula={m.get('formula_match', 0.0):.2f}",
+        f"valid={m.get('valid_smiles', 0.0):.2f}",
+        # Absent is not zero: a run scored before novelty was measured, or with
+        # no training set handed to the scorer, knows nothing about it.
+        "novel=" + (f"{m['novel_candidate_rate']:.2f}"
+                    if "novel_candidate_rate" in m else "n/a"),
+        f"coverage={m.get('coverage', 0.0):.2f}",
+        f"n={int(m.get('n_spectra', entry.test_spectra) or 0)}",
+    ]
+    if not entry.confirmed:
+        parts.append("(sample, not confirmed)")
+    if m.get("scorer_version", 1) < SCORER_VERSION:
+        parts.append(f"(scorer v{int(m.get('scorer_version', 1))}, "
+                     "not comparable)")
+    return " ".join(parts)
 
 
 def leaderboard_lines(notebook: Notebook, n: int = 10) -> str:
@@ -178,17 +223,11 @@ def leaderboard_lines(notebook: Notebook, n: int = 10) -> str:
     best = notebook.best(n)
     if not best:
         return "nothing scored yet"
-    rows = []
-    for entry in best:
-        rows.append(
-            f"  {entry.model_name} ({'x'.join(entry.niche or ('?', '?', '?'))}): "
-            f"top1={entry.test_metrics.get('top1', 0.0):.3f} "
-            f"top5={entry.test_metrics.get('top5', 0.0):.3f} "
-            f"tanimoto={entry.test_metrics.get('mean_best_of_5_tanimoto', 0.0):.3f}"
-            + ("" if entry.confirmed
-               else f" (sample of {entry.test_spectra}, not confirmed)")
-        )
-    return "\n".join(rows)
+    return "\n".join(
+        f"  {entry.model_name} ({'x'.join(entry.niche or ('?', '?', '?'))}): "
+        f"{metrics_line(entry)}"
+        for entry in best
+    )
 
 
 __all__ = [
@@ -196,9 +235,11 @@ __all__ = [
     "NICHE_AXES",
     "NicheGrid",
     "Notebook",
+    "SCORER_VERSION",
     "STATUS_BROKEN",
     "STATUS_REJECTED",
     "STATUS_SCORED",
     "STATUS_SKIPPED",
     "leaderboard_lines",
+    "metrics_line",
 ]
