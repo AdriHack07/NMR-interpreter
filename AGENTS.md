@@ -109,6 +109,20 @@ language explanation.
 Your patch is applied to a scratch copy, never to the live tree, and `pytest -q`
 has to pass there. Then it waits for Adrien.
 
+## The driver
+
+`python scripts/run_forever.py` runs cycles until it is stopped: model runs,
+a harness run every fifth cycle or after three failures in a row, and an idea
+refill whenever your own queue of ideas drops below two. A refill asks you for
+two or three new ideas in plain language and writes them into `ideas/inbox.md`
+with `_From the researcher_` on the first line; Adrien's own ideas carry no
+marker and are always taken first.
+
+The driver, the status publisher and `scripts/run_forever.py` are `PROTECTED`:
+a harness run may not rewrite the policy that decides when it is asked for a
+patch, nor the only code that can write to the remote. Nothing the driver does
+applies a patch — that is still Adrien typing `git apply`.
+
 ## Current state
 
 The reference models score 0% top-5 on the frozen test set, because they can

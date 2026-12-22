@@ -6,3 +6,7 @@ __pycache__/
 *.pyc
 .venv/
 .pytest_cache/
+results/status.md
+results/status.json
+results/driver_state.json
+results/driver.lock

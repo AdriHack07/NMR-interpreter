@@ -10,8 +10,11 @@ Three rings:
   * `PROTECTED` — files a patch may not touch at all. The scorer, the chemistry
     checkers, the data format, the frozen test set and its manifest, the
     notebook and leaderboard records, and this file and the review that uses
-    it. A patch naming one of these is rejected outright and the rejection is
-    written down.
+    it. The unattended driver and the status publisher are in here too: the
+    driver decides when a harness run happens and the publisher is the only
+    thing that can write to the remote, so neither is the researcher's to
+    rewrite. A patch naming one of these is rejected outright and the rejection
+    is written down.
   * `REQUIRED` — text that must still be there afterwards. The guardrail file
     is editable, because the import allowlist is the thing most worth fixing,
     but the three needles that keep generated code away from the frozen test
@@ -43,6 +46,10 @@ PROTECTED: tuple[str, ...] = (
     "src/nmr/agent/meta.py",      # the review that enforces it
     "src/nmr/agent/history.py",   # the evidence a proposal must cite
     "tests/test_meta.py",
+    "src/nmr/agent/driver.py",  # the unattended driver's own policy
+    "src/nmr/agent/status.py",  # the only code that can write to the remote
+    "tests/test_driver.py",
+    "scripts/run_forever.py",
     "scripts/run_eval.py",
     "scripts/build_datasets.py",
 )
