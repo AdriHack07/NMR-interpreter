@@ -1,0 +1,28 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nmr-interpreter"
+version = "0.1.0"
+description = "Predict a molecule's structure from its 1H NMR spectrum"
+requires-python = ">=3.10"
+dependencies = [
+    "numpy>=1.24",
+    "pandas>=2.0",
+    "pyarrow>=14",
+    "rdkit>=2023.9",
+    "lz4>=4.0",
+    "selfies>=2.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=7.4"]
+# The inner loop uses Optuna when it is there and random search when it is not.
+tuning = ["optuna>=3.5"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

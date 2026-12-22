@@ -1,0 +1,290 @@
+"""The outer loop: one experiment, start to finish, unattended.
+
+For each run:
+
+  1. Take the next idea from Adrien's inbox. If there is none, and this is an
+     exploration run, aim at an empty or weak niche. Otherwise let the
+     researcher pick.
+  2. Ask the researcher for a model: a hypothesis plus a Python module.
+  3. Check the code against the guardrails. Reject it rather than import
+     anything that touches the frozen test set or the machine.
+  4. Write it into src/nmr/models/experiments/ and import it.
+  5. Tune its hyperparameters on the validation split (inner loop).
+  6. Score it once on the frozen test set.
+  7. Write the notebook entry, the leaderboard line, and — for one of Adrien's
+     ideas — a plain-language report.
+
+A failure at any step is written to the notebook too. A run that produces
+nothing teaches the next run something.
+"""
+
+from __future__ import annotations
+
+import time
+import traceback
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Sequence
+
+from ..data.schema import Record
+from ..eval.evaluate import evaluate
+from ..registry import discover, experiments_dir, get_model
+from ..representations.inputs import available_inputs
+from ..representations.outputs import available_outputs
+from . import guardrails
+from .inbox import Idea, Inbox, write_report
+from .notebook import (
+    Entry,
+    NicheGrid,
+    Notebook,
+    STATUS_BROKEN,
+    STATUS_REJECTED,
+    STATUS_SCORED,
+    leaderboard_lines,
+)
+from .researcher import Context, Proposal, QuotaExhausted, Researcher
+from .tuning import tune
+
+
+@dataclass
+class LoopPaths:
+    train: Path
+    validation: Path
+    test: Path
+    notebook: Path
+    leaderboard: Path
+    inbox: Path
+    reports: Path
+
+
+@dataclass
+class LoopConfig:
+    runs: int = 1
+    trials: int = 6
+    test_limit: int = 0  # 0 = the whole frozen test set
+    explore_every: int = 5
+    commit: bool = False
+
+
+class ResearchLoop:
+    def __init__(
+        self,
+        researcher: Researcher,
+        paths: LoopPaths,
+        config: LoopConfig | None = None,
+    ) -> None:
+        self.researcher = researcher
+        self.paths = paths
+        self.config = config or LoopConfig()
+        self.notebook = Notebook(paths.notebook)
+        self.inbox = Inbox(paths.inbox)
+        self._train: list[Record] | None = None
+        self._validation: list[Record] | None = None
+        self._test: list[Record] | None = None
+
+    # -- data, loaded once ---------------------------------------------------
+
+    def data(self) -> tuple[list[Record], list[Record], list[Record]]:
+        from ..data.schema import load_records
+
+        if self._train is None:
+            self._train = load_records(self.paths.train)
+            self._validation = (
+                load_records(self.paths.validation)
+                if Path(self.paths.validation).exists()
+                else []
+            )
+            self._test = load_records(self.paths.test)
+            if self.config.test_limit:
+                self._test = self._test[: self.config.test_limit]
+        return self._train, self._validation or [], self._test or []
+
+    # -- one run -------------------------------------------------------------
+
+    def context(self, run_index: int, idea: Idea | None) -> Context:
+        entries = self.notebook.entries()
+        grid = NicheGrid(entries, explore_every=self.config.explore_every)
+        recent = entries[-5:]
+        return Context(
+            leaderboard=leaderboard_lines(self.notebook),
+            niches=grid.summary(),
+            recent="\n".join(
+                f"  {e.model_name}: {e.status}"
+                + (f" ({e.error})" if e.error else "")
+                for e in recent
+            ) or "  nothing yet",
+            idea=idea.text if idea else None,
+            explore=grid.should_explore(run_index) and idea is None,
+            inputs=list(available_inputs()),
+            outputs=list(available_outputs()),
+            already_used_names=sorted(self.notebook.tried_model_names()),
+        )
+
+    def run_once(self, run_index: int = 0) -> Entry:
+        idea = None
+        if getattr(self.researcher, "consumes_ideas", True):
+            idea = self.inbox.next_idea()
+            if idea:
+                print(f"  working on your idea: {idea.title}")
+        elif self.inbox.pending():
+            print(f"  {len(self.inbox.pending())} of your ideas are waiting for "
+                  "a real researcher; this run uses the seed bank instead")
+        context = self.context(run_index, idea)
+
+        try:
+            proposal = self.researcher.propose(context)
+        except QuotaExhausted as error:
+            return self.notebook.append(
+                Entry(
+                    run_id=_run_id(),
+                    hypothesis="(no proposal)",
+                    model_name="-",
+                    status="skipped",
+                    error=str(error),
+                    researcher=getattr(self.researcher, "name", "unknown"),
+                    idea_id=idea.slug if idea else None,
+                    idea_source="user" if idea else "agent",
+                )
+            )
+
+        entry = Entry(
+            run_id=_run_id(),
+            hypothesis=proposal.hypothesis,
+            model_name=proposal.model_name,
+            status=STATUS_BROKEN,
+            niche=proposal.niche,
+            notes=proposal.notes,
+            researcher=proposal.researcher or getattr(self.researcher, "name", "?"),
+            idea_id=idea.slug if idea else None,
+            idea_source="user" if idea else "agent",
+        )
+
+        verdict = guardrails.check(proposal.code)
+        if not verdict:
+            entry.status = STATUS_REJECTED
+            entry.error = verdict.reason
+            print(f"  rejected: {verdict.reason}")
+            return self._finish(entry, idea)
+
+        path = self._write_module(proposal)
+        entry.code_path = str(path)
+
+        try:
+            discover()
+            model_class = get_model(proposal.model_name)
+        except Exception as error:  # noqa: BLE001 - whatever the module did
+            entry.error = f"the module did not import: {error}"
+            print(f"  {entry.error}")
+            return self._finish(entry, idea)
+
+        train, validation, test = self.data()
+        try:
+            space = getattr(model_class, "SEARCH_SPACE", None)
+            if space and validation:
+                print(f"  tuning {len(space)} hyperparameters on "
+                      f"{len(validation)} validation spectra")
+                result = tune(
+                    model_class, train, validation, space,
+                    trials=self.config.trials,
+                    on_trial=lambda i, p, v: print(f"    trial {i}: {v:.4f} {p}"),
+                )
+                entry.hyperparameters = result.best_params
+                entry.val_metrics = {"objective": result.best_value,
+                                     "trials": float(result.trials)}
+                print(f"  best on validation: {result.best_value:.4f} "
+                      f"({result.searcher})")
+            model = model_class(**entry.hyperparameters)
+            model.fit(train)
+            print(f"  scoring on {len(test)} frozen test spectra")
+            report = evaluate(model, test, dataset_name=Path(self.paths.test).stem)
+            entry.test_metrics = report.metrics
+            entry.status = STATUS_SCORED
+            self._append_leaderboard(entry)
+        except Exception:  # noqa: BLE001 - a broken model must not stop the loop
+            entry.error = traceback.format_exc(limit=3)[-600:]
+            print(f"  the model failed while running:\n{entry.error}")
+
+        return self._finish(entry, idea)
+
+    def run(self) -> list[Entry]:
+        entries = []
+        for index in range(self.config.runs):
+            print(f"run {index + 1} of {self.config.runs} "
+                  f"({getattr(self.researcher, 'name', '?')})")
+            started = time.time()
+            entry = self.run_once(index)
+            entries.append(entry)
+            print(f"  {entry.model_name}: {entry.status} "
+                  f"in {time.time() - started:.0f}s")
+        return entries
+
+    # -- helpers --------------------------------------------------------------
+
+    def _write_module(self, proposal: Proposal) -> Path:
+        directory = experiments_dir()
+        directory.mkdir(parents=True, exist_ok=True)
+        init = directory / "__init__.py"
+        if not init.exists():
+            init.write_text('"""Models written by the research loop."""\n')
+        path = directory / f"{proposal.model_name}.py"
+        path.write_text(proposal.code if proposal.code.endswith("\n")
+                        else proposal.code + "\n")
+        return path
+
+    def _append_leaderboard(self, entry: Entry) -> None:
+        import json
+
+        self.paths.leaderboard.parent.mkdir(parents=True, exist_ok=True)
+        with self.paths.leaderboard.open("a") as handle:
+            handle.write(
+                json.dumps(
+                    {
+                        "timestamp": entry.timestamp,
+                        "name": entry.model_name,
+                        "niche": list(entry.niche or ()),
+                        "hyperparameters": entry.hyperparameters,
+                        **entry.test_metrics,
+                    },
+                    sort_keys=True,
+                )
+                + "\n"
+            )
+
+    def _finish(self, entry: Entry, idea: Idea | None) -> Entry:
+        self.notebook.append(entry)
+        if idea:
+            best = max((e.score for e in self.notebook.scored()), default=0.0)
+            report = write_report(self.paths.reports, idea, entry,
+                                  baseline_top5=max(0.0, best - 0.001))
+            self.inbox.mark_done(idea, _outcome_line(entry))
+            print(f"  report for you: {report}")
+        return entry
+
+
+def _outcome_line(entry: Entry) -> str:
+    if entry.status != STATUS_SCORED:
+        return f"did not get to a score ({entry.status})"
+    metrics = entry.test_metrics
+    return (
+        f"top-5 {metrics.get('top5', 0.0) * 100:.1f}%, closest guess "
+        f"{metrics.get('mean_best_of_5_tanimoto', 0.0):.2f} similar"
+    )
+
+
+def _run_id() -> str:
+    return time.strftime("%Y%m%d-%H%M%S")
+
+
+def default_paths(root: Path) -> LoopPaths:
+    return LoopPaths(
+        train=root / "data/processed/train_experimental.parquet",
+        validation=root / "data/processed/val_experimental.parquet",
+        test=root / "data/processed/test_experimental.parquet",
+        notebook=root / "results/notebook.jsonl",
+        leaderboard=root / "results/leaderboard.jsonl",
+        inbox=root / "ideas/inbox.md",
+        reports=root / "ideas/reports",
+    )
+
+
+__all__ = ["LoopConfig", "LoopPaths", "ResearchLoop", "default_paths"]

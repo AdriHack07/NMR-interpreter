@@ -1,0 +1,32 @@
+{
+  "dataset": {
+    "n_spectra": 38918,
+    "name": "test_experimental",
+    "train_files": [
+      "data/processed/train_experimental.parquet"
+    ],
+    "train_spectra": 189508
+  },
+  "metrics": {
+    "coverage": 0.6933295647258338,
+    "ece": 0.49153990259720737,
+    "formula_match": 1.0,
+    "integration_consistent": 0.9859017808760183,
+    "mean_best_of_5_tanimoto": 0.228181114380122,
+    "mean_top1_probability": 0.4915399025972073,
+    "mean_top1_tanimoto": 0.18930085491306478,
+    "n_spectra": 38918,
+    "top1": 0.0,
+    "top3": 0.0,
+    "top5": 0.0,
+    "valid_smiles": 1.0
+  },
+  "model": {
+    "class": "PeakRetrievalModel",
+    "hyperparameters": {},
+    "input_representation": "binned_grid",
+    "name": "peak_retrieval",
+    "output_representation": "smiles"
+  },
+  "runtime_seconds": 181.89
+}

@@ -1,0 +1,470 @@
+"""The researcher: whatever proposes the next experiment.
+
+Three implementations:
+
+  * `GeminiResearcher` — the Gemini REST API. Set GEMINI_API_KEY (a free key
+    from https://aistudio.google.com/apikey, or a paid key funded by the $10
+    monthly Google Cloud credit that comes with Google AI Pro, which is what
+    unlocks the bigger models such as Neon).
+  * `AntigravityResearcher` — the Antigravity CLI (`agy`), signed in with a
+    Google account. This is the path that uses a Google AI Pro subscription
+    itself rather than an API key: `agy login --no-browser` once, then the
+    loop calls `agy -p` for each proposal. It has to run on a machine where
+    that sign-in lives.
+  * `ScriptedResearcher` — no key, no network. Works through a seed idea bank
+    so the loop can be developed and tested offline, and so a run never stalls
+    when the free quota is used up.
+
+Both return a `Proposal`: a hypothesis in one sentence, a model name, the
+niche it belongs in, and the Python source of the model.
+"""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import textwrap
+import time
+import urllib.error
+import urllib.request
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Protocol
+
+# Flash-family models are the ones the free tier serves.
+DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
+# What the Antigravity CLI calls the model. Pro plans unlock the larger ones.
+DEFAULT_AGY_MODEL = "gemini-4-neon"
+GEMINI_ENDPOINT = (
+    "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+)
+
+
+@dataclass
+class Proposal:
+    hypothesis: str
+    model_name: str
+    code: str
+    niche: tuple[str, str, str]
+    notes: str = ""
+    researcher: str = "unknown"
+
+
+@dataclass
+class Context:
+    """What the researcher is told before it proposes."""
+
+    leaderboard: str
+    niches: str
+    recent: str
+    idea: str | None
+    explore: bool
+    inputs: list[str]
+    outputs: list[str]
+    already_used_names: list[str]
+
+    def as_prompt(self) -> str:
+        parts = [
+            "You are the researcher on a project that predicts a molecule's "
+            "structure from its 1H NMR spectrum. You propose ONE experiment at "
+            "a time and write the model yourself.",
+            "",
+            "## Where things stand",
+            self.leaderboard,
+            "",
+            "## Best model in each niche",
+            self.niches,
+            "",
+            "## The last few runs",
+            self.recent,
+            "",
+            "## The contract your model must satisfy",
+            MODEL_CONTRACT,
+            "",
+            f"Input representations available: {', '.join(self.inputs)}",
+            f"Output representations available: {', '.join(self.outputs)}",
+            f"Names already used (pick a new one): {', '.join(self.already_used_names) or 'none'}",
+            "",
+        ]
+        if self.idea:
+            parts += [
+                "## The idea you must work on",
+                "This came from the project's owner, who is a chemist, not an "
+                "ML researcher. Turn it into a concrete model. Stay close to "
+                "what he asked for.",
+                "",
+                self.idea,
+                "",
+            ]
+        elif self.explore:
+            parts += [
+                "## This run must explore",
+                "Every fifth run goes to an empty or weak niche. Pick a "
+                "combination of input representation, output representation "
+                "and model family that has not been tried, or one whose best "
+                "score is poor, and try something genuinely different there.",
+                "",
+            ]
+        parts += [
+            "## Answer format",
+            "Reply with one JSON object and nothing else:",
+            textwrap.dedent(
+                """\
+                {
+                  "hypothesis": "one sentence: what you expect and why",
+                  "model_name": "snake_case_name",
+                  "input_representation": "one of the available inputs",
+                  "output_representation": "one of the available outputs",
+                  "family": "short label, e.g. retrieval, transformer, gnn, rules",
+                  "notes": "anything the notebook should remember",
+                  "code": "the complete Python module"
+                }"""
+            ),
+        ]
+        return "\n".join(parts)
+
+
+MODEL_CONTRACT = textwrap.dedent(
+    """\
+    Your module must contain exactly this shape:
+
+        from nmr.models.base import BaseModel, Candidate, normalise
+        from nmr.registry import register_model
+
+        @register_model("your_name")
+        class YourModel(BaseModel):
+            input_representation = "peak_set"
+            output_representation = "smiles"
+            family = "transformer"
+
+            def __init__(self, **hyperparameters): ...
+
+            # search space for the inner tuning loop, optional:
+            SEARCH_SPACE = {"learning_rate": ("log_float", 1e-5, 1e-2),
+                            "hidden": ("int", 32, 512)}
+
+            def fit(self, records):   # records: Iterable[nmr.data.schema.Record]
+                return self
+
+            def predict(self, spectrum, top_k=5):
+                # spectrum: nmr.data.schema.Spectrum (peaks, molecular_formula,
+                # solvent, field_mhz). Return up to top_k Candidate(smiles,
+                # probability) through normalise().
+                return normalise([...], top_k)
+
+    Hard rules:
+      * Only the standard library, numpy, pandas, rdkit, selfies and torch.
+      * No network access, no subprocesses, no file writes.
+      * Never read data/processed/test_experimental.parquet. The harness
+        scores you on it; touching it invalidates the result.
+      * It must train on a CPU in a few minutes. There is no GPU in the loop's
+        container.
+    """
+)
+
+
+class Researcher(Protocol):
+    name: str
+
+    def propose(self, context: Context) -> Proposal:
+        ...
+
+
+# --------------------------------------------------------------------------
+# Gemini, free tier
+# --------------------------------------------------------------------------
+
+class GeminiResearcher:
+    """Calls the Gemini REST API. Retries on the free tier's rate limit."""
+
+    def __init__(
+        self,
+        model: str = DEFAULT_GEMINI_MODEL,
+        api_key: str | None = None,
+        timeout: float = 120.0,
+        max_retries: int = 4,
+    ) -> None:
+        self.model = model
+        self.api_key = api_key or os.environ.get("GEMINI_API_KEY") or os.environ.get(
+            "GOOGLE_API_KEY"
+        )
+        if not self.api_key:
+            raise RuntimeError(
+                "no Gemini API key: set GEMINI_API_KEY (free key from "
+                "https://aistudio.google.com/apikey), or run the loop with "
+                "--researcher scripted"
+            )
+        self.timeout = timeout
+        self.max_retries = max_retries
+        self.name = f"gemini:{model}"
+
+    def propose(self, context: Context) -> Proposal:
+        text = self._generate(context.as_prompt())
+        data = _extract_json(text)
+        return Proposal(
+            hypothesis=str(data.get("hypothesis", "")).strip(),
+            model_name=_safe_name(data.get("model_name", "gemini_model")),
+            code=str(data.get("code", "")),
+            niche=(
+                str(data.get("input_representation", "unknown")),
+                str(data.get("output_representation", "unknown")),
+                str(data.get("family", "unknown")),
+            ),
+            notes=str(data.get("notes", "")),
+            researcher=self.name,
+        )
+
+    def _generate(self, prompt: str) -> str:
+        body = json.dumps(
+            {
+                "contents": [{"role": "user", "parts": [{"text": prompt}]}],
+                "generationConfig": {
+                    "temperature": 0.9,
+                    "maxOutputTokens": 8192,
+                    "responseMimeType": "application/json",
+                },
+            }
+        ).encode()
+        url = GEMINI_ENDPOINT.format(model=self.model)
+        delay = 5.0
+        last_error: Exception | None = None
+        for attempt in range(self.max_retries):
+            request = urllib.request.Request(
+                url,
+                data=body,
+                headers={
+                    "Content-Type": "application/json",
+                    "x-goog-api-key": self.api_key,
+                },
+            )
+            try:
+                with urllib.request.urlopen(request, timeout=self.timeout) as response:
+                    payload = json.loads(response.read())
+                candidates = payload.get("candidates") or []
+                if not candidates:
+                    raise RuntimeError(f"Gemini returned no candidates: {payload}")
+                parts = candidates[0].get("content", {}).get("parts", [])
+                return "".join(part.get("text", "") for part in parts)
+            except urllib.error.HTTPError as error:  # 429 = free-tier quota
+                last_error = error
+                if error.code not in (429, 500, 503):
+                    detail = error.read().decode(errors="replace")[:500]
+                    raise RuntimeError(f"Gemini HTTP {error.code}: {detail}") from error
+                time.sleep(delay)
+                delay *= 2
+            except urllib.error.URLError as error:
+                last_error = error
+                time.sleep(delay)
+                delay *= 2
+        raise RuntimeError(f"Gemini unreachable after {self.max_retries} tries: {last_error}")
+
+
+# --------------------------------------------------------------------------
+# Antigravity CLI: a Google AI Pro subscription, used headlessly
+# --------------------------------------------------------------------------
+
+class AntigravityResearcher:
+    """Runs `agy -p` once per proposal.
+
+    `agy` signs in with a Google account rather than an API key, so a Google
+    AI Pro subscription pays for the calls and Pro-only models (Neon, Carbon)
+    become available. Sign in once on the machine that will run the loop:
+
+        agy login --no-browser     # prints a URL; paste the code back
+        agy login --status         # exit code 0 once it is signed in
+
+    After that `agy -p "..."` is non-interactive and needs no browser. Quota
+    is per five-hour window with a weekly cap, and the CLI exits with code 3
+    when it runs out; the loop treats that as "come back later" rather than as
+    a failure.
+    """
+
+    #: `agy`'s exit code for a quota error.
+    QUOTA_EXIT_CODE = 3
+
+    def __init__(
+        self,
+        model: str = DEFAULT_AGY_MODEL,
+        binary: str = "agy",
+        timeout: float = 600.0,
+    ) -> None:
+        self.model = model
+        self.binary = binary
+        self.timeout = timeout
+        self.name = f"antigravity:{model}"
+
+    def check_login(self) -> bool:
+        import subprocess
+
+        try:
+            done = subprocess.run(
+                [self.binary, "login", "--status"],
+                capture_output=True, timeout=60, check=False,
+            )
+        except FileNotFoundError:
+            raise RuntimeError(
+                f"{self.binary} is not installed. Install the Antigravity CLI, "
+                "or run with --researcher gemini and a GEMINI_API_KEY."
+            ) from None
+        return done.returncode == 0
+
+    def propose(self, context: Context) -> Proposal:
+        import subprocess
+
+        if not self.check_login():
+            raise RuntimeError(
+                f"{self.binary} is not signed in. Run `{self.binary} login "
+                "--no-browser` on this machine first."
+            )
+        done = subprocess.run(
+            [self.binary, "-p", context.as_prompt(), "--model", self.model,
+             "--output", "text"],
+            capture_output=True, text=True, timeout=self.timeout, check=False,
+        )
+        if done.returncode == self.QUOTA_EXIT_CODE:
+            raise QuotaExhausted(
+                f"{self.name} is out of quota for this window: "
+                f"{done.stderr.strip()[:200]}"
+            )
+        if done.returncode != 0:
+            raise RuntimeError(
+                f"{self.binary} failed ({done.returncode}): "
+                f"{done.stderr.strip()[:300]}"
+            )
+        data = _extract_json(done.stdout)
+        return Proposal(
+            hypothesis=str(data.get("hypothesis", "")).strip(),
+            model_name=_safe_name(data.get("model_name", "agy_model")),
+            code=str(data.get("code", "")),
+            niche=(
+                str(data.get("input_representation", "unknown")),
+                str(data.get("output_representation", "unknown")),
+                str(data.get("family", "unknown")),
+            ),
+            notes=str(data.get("notes", "")),
+            researcher=self.name,
+        )
+
+
+class QuotaExhausted(RuntimeError):
+    """Raised when the researcher has no quota left in this window."""
+
+
+# --------------------------------------------------------------------------
+# Offline fallback
+# --------------------------------------------------------------------------
+
+class ScriptedResearcher:
+    """Works through a bank of experiments written by hand.
+
+    It exists so the loop can be tested without a key or a quota, and so an
+    unattended run has something to do when Gemini is unreachable.
+    """
+
+    name = "scripted"
+    #: It cannot read an idea, so the loop keeps Adrien's ideas for a real
+    #: researcher instead of ticking them off against a canned model.
+    consumes_ideas = False
+
+    def __init__(self, bank: str | Path | None = None) -> None:
+        self.bank = Path(bank) if bank else Path(__file__).resolve().parent / "seed_models"
+
+    def available(self) -> list[Path]:
+        return sorted(self.bank.glob("*.py")) if self.bank.is_dir() else []
+
+    def propose(self, context: Context) -> Proposal:
+        for path in self.available():
+            name = path.stem
+            if name in set(context.already_used_names):
+                continue
+            source = path.read_text()
+            return Proposal(
+                hypothesis=_docstring_first_line(source) or f"try {name}",
+                model_name=name,
+                code=source,
+                niche=_declared_niche(source),
+                notes=f"from the seed bank ({path.name})",
+                researcher=self.name,
+            )
+        raise RuntimeError(
+            "the seed bank is used up; set GEMINI_API_KEY and run with "
+            "--researcher gemini"
+        )
+
+
+def _docstring_first_line(source: str) -> str | None:
+    match = re.search(r'"""(.*?)(?:\n|""")', source, flags=re.S)
+    return match.group(1).strip() if match else None
+
+
+def _declared_niche(source: str) -> tuple[str, str, str]:
+    def find(attribute: str, default: str) -> str:
+        match = re.search(rf'{attribute}\s*=\s*"([^"]+)"', source)
+        return match.group(1) if match else default
+
+    return (
+        find("input_representation", "unknown"),
+        find("output_representation", "unknown"),
+        find("family", "unknown"),
+    )
+
+
+def _extract_json(text: str) -> dict:
+    text = text.strip()
+    if text.startswith("```"):
+        text = re.sub(r"^```[a-zA-Z]*\n|\n```$", "", text).strip()
+    try:
+        return json.loads(text)
+    except json.JSONDecodeError:
+        start, end = text.find("{"), text.rfind("}")
+        if start >= 0 and end > start:
+            return json.loads(text[start : end + 1])
+        raise
+
+
+def _safe_name(name: str) -> str:
+    cleaned = re.sub(r"[^a-z0-9_]+", "_", str(name).lower()).strip("_")
+    return cleaned or "unnamed_model"
+
+
+def build_researcher(kind: str, model: str | None = None) -> Researcher:
+    """kind: gemini | antigravity | scripted | auto.
+
+    "auto" prefers a signed-in Antigravity CLI (which spends a Google AI Pro
+    subscription), then an API key, then the offline seed bank."""
+    if kind == "gemini":
+        return GeminiResearcher(model=model or DEFAULT_GEMINI_MODEL)
+    if kind == "antigravity":
+        return AntigravityResearcher(model=model or DEFAULT_AGY_MODEL)
+    if kind == "scripted":
+        return ScriptedResearcher()
+    if kind == "auto":
+        try:
+            researcher = AntigravityResearcher(model=model or DEFAULT_AGY_MODEL)
+            if researcher.check_login():
+                return researcher
+            print("  the Antigravity CLI is not signed in")
+        except RuntimeError as error:
+            print(f"  {error}")
+        try:
+            return GeminiResearcher(model=model or DEFAULT_GEMINI_MODEL)
+        except RuntimeError:
+            print("  no Gemini key either, falling back to the seed bank")
+            return ScriptedResearcher()
+    raise ValueError(f"unknown researcher {kind!r}")
+
+
+__all__ = [
+    "AntigravityResearcher",
+    "Context",
+    "DEFAULT_AGY_MODEL",
+    "DEFAULT_GEMINI_MODEL",
+    "GeminiResearcher",
+    "MODEL_CONTRACT",
+    "Proposal",
+    "QuotaExhausted",
+    "Researcher",
+    "ScriptedResearcher",
+    "build_researcher",
+]
