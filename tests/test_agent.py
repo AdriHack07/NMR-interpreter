@@ -602,3 +602,12 @@ def test_confirming_a_model_that_was_never_scored_is_an_error(tmp_path):
     loop = ResearchLoop(StubResearcher(), _paths(tmp_path), LoopConfig(runs=1))
     with pytest.raises(ValueError, match="never been scored"):
         loop.confirm("no_such_model")
+
+
+def test_the_prompt_rules_out_retrieval_explicitly():
+    prompt = _context().as_prompt()
+    assert "0% top-5" in prompt
+    assert "Retrieval" in prompt
+    assert "retrieval" not in prompt.split("## Answer format")[1], (
+        "the answer format must not offer retrieval as an example family"
+    )

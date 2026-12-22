@@ -75,6 +75,9 @@ class Context:
             "structure from its 1H NMR spectrum. You propose ONE experiment at "
             "a time and write the model yourself.",
             "",
+            "## The one thing you cannot do",
+            ZERO_FLOOR,
+            "",
             "## Where things stand",
             self.leaderboard,
             "",
@@ -124,13 +127,29 @@ class Context:
                   "model_name": "snake_case_name",
                   "input_representation": "one of the available inputs",
                   "output_representation": "one of the available outputs",
-                  "family": "short label, e.g. retrieval, transformer, gnn, rules",
+                  "family": "short label, e.g. generative, transformer, gnn, rules",
                   "notes": "anything the notebook should remember",
                   "code": "the complete Python module"
                 }"""
             ),
         ]
         return "\n".join(parts)
+
+
+ZERO_FLOOR = textwrap.dedent(
+    """\
+    No molecule in the frozen test set appears in the training data: their
+    InChIKey skeletons were removed from it. So a model that can only return
+    molecules it has seen scores exactly 0% top-5, however well it ranks them,
+    and no amount of tuning changes that. Retrieval, nearest-neighbour and
+    frequency models are the floor, not a direction.
+
+    A model has to be able to emit a molecule nobody showed it. The best
+    best-of-5 similarity so far came from a retrieval model, which is why the
+    leaderboard looks the way it does: treat similarity as a tie-break between
+    generative models, not as a reason to retrieve.
+    """
+)
 
 
 MODEL_CONTRACT = textwrap.dedent(
@@ -499,6 +518,7 @@ __all__ = [
     "MODEL_CONTRACT",
     "Proposal",
     "QuotaExhausted",
+    "ZERO_FLOOR",
     "Researcher",
     "ResearcherFailed",
     "ScriptedResearcher",
