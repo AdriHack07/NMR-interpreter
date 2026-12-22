@@ -200,6 +200,40 @@ of who is next to whom. Try giving the model the graph itself.
 
 That is the whole format. No need to say how to build it.
 
+### Harness runs: the researcher fixing its own machinery
+
+Every fault of the first real session — a guardrail that read `model.eval()` as
+an attack, a 600 s timeout, a prompt that grew with every failure, an idea
+ticked off by a run that never scored — was in `results/notebook.jsonl` before
+anyone read it. A harness run shows the researcher that evidence and asks for a
+change to the machinery instead of another model:
+
+```bash
+python scripts/run_agent.py --harness-status   # the faults, as the researcher sees them
+python scripts/run_agent.py --harness-run      # ask for one change
+```
+
+It may propose changes to its own prompt, the guardrail list, what the notebook
+records, the niche axes, the objective, the tuning budget, the loop itself. It
+may not touch the scorer, the chemistry checkers, the data format, the frozen
+test set or its manifest, the notebook and leaderboard records, or the review
+that enforces this — a patch naming one of those is rejected unread and the
+rejection is logged. Every proposal has to cite a fault from the digest by id,
+apply cleanly to a scratch copy, leave the anti-peeking needles in the guardrail
+intact, and keep `pytest -q` green in that copy.
+
+**Nothing self-applies.** A harness run writes `patch.diff`, an
+`explanation.md` written for a chemist, and `review.json` under
+`harness/proposals/<id>/`, and stops. Applying is you typing `git apply`. See
+`harness/README.md`.
+
+A harness change has no score of its own, so it is judged on the runs that
+follow it: `--harness-applied <id>` records where in the notebook it landed, and
+`--harness-effect <id>` compares the runs since with the runs before — share of
+runs reaching a score, share rejected, share broken, niches filled, best score,
+median run seconds. Three runs each side at the very least, and even then it is
+a signal rather than a result.
+
 ## Design notes
 
 - Downloaded files are untrusted. `data/sources.py` inspects a pickle's opcodes

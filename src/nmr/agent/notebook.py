@@ -48,6 +48,10 @@ class Entry:
     #: a result: it has to be confirmed on the full set before it counts.
     test_spectra: int = 0
     confirmed: bool = True
+    #: Wall-clock seconds for the whole run, writing the model included. The
+    #: harness runs are judged partly on this: a loop that takes an hour a run
+    #: spends a five-hour quota window on five experiments.
+    duration_s: float = 0.0
     researcher: str = "scripted"
     notes: str = ""
     timestamp: str = field(default_factory=lambda: time.strftime("%Y%m%d-%H%M%S"))

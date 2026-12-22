@@ -156,6 +156,7 @@ class ResearchLoop:
         )
 
     def run_once(self, run_index: int = 0) -> Entry:
+        started = time.time()
         idea = None
         if getattr(self.researcher, "consumes_ideas", True):
             idea = self.inbox.next_idea()
@@ -190,6 +191,7 @@ class ResearchLoop:
                     researcher=getattr(self.researcher, "name", "unknown"),
                     idea_id=idea.slug if idea else None,
                     idea_source="user" if idea else "agent",
+                    duration_s=round(time.time() - started, 1),
                 )
             )
 
@@ -210,7 +212,7 @@ class ResearchLoop:
             entry.status = STATUS_REJECTED
             entry.error = verdict.reason
             print(f"  rejected: {verdict.reason}")
-            return self._finish(entry, idea)
+            return self._finish(entry, idea, started)
 
         path = self._write_module(proposal)
         entry.code_path = str(path)
@@ -221,7 +223,7 @@ class ResearchLoop:
         except Exception as error:  # noqa: BLE001 - whatever the module did
             entry.error = f"the module did not import: {error}"
             print(f"  {entry.error}")
-            return self._finish(entry, idea)
+            return self._finish(entry, idea, started)
 
         train, validation, test = self.data()
         try:
@@ -256,7 +258,7 @@ class ResearchLoop:
             entry.error = traceback.format_exc(limit=3)[-600:]
             print(f"  the model failed while running:\n{entry.error}")
 
-        return self._finish(entry, idea)
+        return self._finish(entry, idea, started)
 
     def run(self) -> list[Entry]:
         entries = []
@@ -338,7 +340,10 @@ class ResearchLoop:
                 + "\n"
             )
 
-    def _finish(self, entry: Entry, idea: Idea | None) -> Entry:
+    def _finish(self, entry: Entry, idea: Idea | None,
+                started: float | None = None) -> Entry:
+        if started is not None and not entry.duration_s:
+            entry.duration_s = round(time.time() - started, 1)
         self.notebook.append(entry)
         if not idea:
             return entry

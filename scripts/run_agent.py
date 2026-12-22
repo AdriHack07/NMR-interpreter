@@ -6,6 +6,15 @@
     python scripts/run_agent.py --researcher gemini       # a Gemini API key
     python scripts/run_agent.py --researcher scripted     # no key, seed bank
 
+A harness run asks the same researcher to fix the machinery instead of
+proposing a model. It writes a patch and a plain-language page and applies
+nothing:
+
+    python scripts/run_agent.py --harness-status          # the faults so far
+    python scripts/run_agent.py --harness-run             # ask for a change
+    python scripts/run_agent.py --harness-applied <id>    # after you apply it
+    python scripts/run_agent.py --harness-effect <id>     # did it help?
+
 The researcher writes one model per run, the harness scores it, and the result
 lands in results/notebook.jsonl. Ideas in ideas/inbox.md are taken first, and
 each one gets a plain-language report in ideas/reports/.
@@ -26,6 +35,67 @@ from nmr.agent.researcher import (  # noqa: E402
     DEFAULT_AGY_TIMEOUT,
     build_researcher,
 )
+
+
+def harness(args, paths) -> int:
+    """The harness runs: digest, propose, mark applied, measure."""
+    from nmr.agent import meta
+
+    harness_paths = meta.default_harness_paths(ROOT)
+    notebook = Notebook(paths.notebook)
+
+    if args.harness_status:
+        text, faults = meta.HarnessRun(None, ROOT, harness_paths).digest()
+        print(text)
+        print(f"\n{len(faults)} fault{'' if len(faults) == 1 else 's'} a harness "
+              "run could be asked to fix")
+        return 0
+
+    if args.harness_applied:
+        data = meta.mark_applied(
+            harness_paths.proposals / args.harness_applied, notebook)
+        print(f"{data['change_id']} marked as applied after "
+              f"{data['runs_before']} runs. Measure it later with "
+              f"--harness-effect {data['change_id']}")
+        return 0
+
+    if args.harness_effect:
+        print(meta.effect(harness_paths.proposals / args.harness_effect, notebook))
+        return 0
+
+    run = meta.HarnessRun(
+        build_researcher(args.researcher, args.model, args.researcher_timeout),
+        ROOT,
+        harness_paths,
+        run_tests=not args.harness_skip_tests,
+    )
+    from nmr.agent.researcher import QuotaExhausted, ResearcherFailed
+
+    try:
+        proposal, verdict = run.propose()
+    except (ResearcherFailed, QuotaExhausted, RuntimeError) as error:
+        print(f"no harness proposal: {error}")
+        return 1
+    if proposal is None:
+        print("; ".join(verdict.reasons))
+        return 1
+    directory = harness_paths.proposals / proposal.change_id
+    print(f"\n{proposal.title}")
+    print(f"  cites: {', '.join(verdict.cited) or 'nothing'}")
+    print(f"  touches: {', '.join(verdict.files) or 'nothing'}")
+    print(f"  tests: {verdict.tests}")
+    if verdict.ok:
+        print(f"\nAccepted for your review. Read "
+              f"{directory.relative_to(ROOT)}/explanation.md, then apply it with:"
+              f"\n  git apply {(directory / 'patch.diff').relative_to(ROOT)}"
+              f"\n  python -m pytest -q"
+              f"\n  python scripts/run_agent.py --harness-applied {proposal.change_id}")
+        return 0
+    print("\nRejected, and nothing was changed:")
+    for reason in verdict.reasons:
+        print(f"  - {reason}")
+    print(f"Kept as a record in {directory.relative_to(ROOT)}")
+    return 1
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -51,6 +121,22 @@ def main(argv: list[str] | None = None) -> int:
                              "and exit")
     parser.add_argument("--explore-every", type=int, default=5,
                         help="every Nth run aims at a weak or empty niche")
+    parser.add_argument("--harness-run", action="store_true",
+                        help="ask the researcher to improve the harness itself: "
+                             "writes a patch and an explanation under harness/"
+                             "proposals/ and applies nothing")
+    parser.add_argument("--harness-status", action="store_true",
+                        help="print what the notebook says is going wrong, the "
+                             "same digest a harness run is given")
+    parser.add_argument("--harness-applied", metavar="ID", default=None,
+                        help="record that you applied a proposed harness change, "
+                             "so its effect can be measured from here on")
+    parser.add_argument("--harness-effect", metavar="ID", default=None,
+                        help="compare the runs after an applied harness change "
+                             "with the runs before it")
+    parser.add_argument("--harness-skip-tests", action="store_true",
+                        help="review a harness patch without running the test "
+                             "suite in the scratch copy (faster, weaker)")
     parser.add_argument("--status", action="store_true",
                         help="print the leaderboard and niche grid, then exit")
     args = parser.parse_args(argv)
@@ -65,6 +151,10 @@ def main(argv: list[str] | None = None) -> int:
             "nmr.agent.inbox", fromlist=["Inbox"]).Inbox(paths.inbox).pending()]
         print("\nYour ideas waiting: " + (", ".join(pending) if pending else "none"))
         return 0
+
+    if (args.harness_status or args.harness_run or args.harness_applied
+            or args.harness_effect):
+        return harness(args, paths)
 
     for path in (paths.train, paths.test):
         if not path.exists():
