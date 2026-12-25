@@ -92,6 +92,36 @@ ordinary idea, which costs nothing to try before the run type exists.
 | Learn from its own confident answers | Plenty of unlabelled real spectra exist; the frozen test set stays untouched. |
 | One model that reads the spectrum several ways at once and pools the answers | The buildable half of pooling, while the guesses are not saved yet. |
 | Grow a spectrum simulator the project can use as a judge | Meant to be lifted out of the model and shared. |
+| Make it worth something to keep quiet rather than guess wrong | A confident wrong answer costs a chemist an afternoon; "I don't know" does not. |
+
+## Reward a model for not saying the wrong thing
+
+| | |
+|---|---|
+| Kind | Harness ask + idea |
+| Status | Queued in both, 2026-12-25 |
+
+Adrien's words: "we should reward a bit more the model for not saying the wrong
+thing." Today abstaining is worth nothing — `coverage` is reported and the
+tie-break is multiplied by its square root, so a skipped spectrum is a plain
+miss and an honest "I don't know" costs exactly what a confident wrong answer
+costs.
+
+The ranking half is a harness ask, because it changes
+`tuning.objective_value`. That file is `SURFACE`, so Gemini may patch it, and
+`Entry.score` uses the same function so the leaderboard and the inner tuning
+loop cannot drift apart. The reward has to stay **small**: `top5_2d` must still
+decide the ranking, or a model wins by answering less. The ask requires the
+explanation to say what stops a model that abstains on everything.
+
+The number it needs — right-rate among confident answers, beside the share
+answered — cannot come from the scorer, which is `PROTECTED` and reports only
+`ece`, `brier` and `coverage`. The ask says to compute it in the loop from the
+saved guesses, which is why it sits after the saved-guesses ask.
+
+Two things to expect: the patch waits for Adrien to apply it, and once
+`objective_value` changes, scores recorded before are no longer comparable with
+scores after, just as a scorer version bump would be.
 
 ## Only Adrien can do these
 
