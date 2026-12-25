@@ -10,15 +10,74 @@ turns it into a model.
 
 ---
 
-## [ ] Tell the model which protons are neighbours, not just where they are
+## [x] Tell the model which protons are neighbours, not just where they are
+
+_Tried: j_coupling_graph_generator, the first model ever to get above zero — the right molecule was in its five guesses 13.2% of the time (ignoring stereochemistry)._
 
 The J values in a peak list say which hydrogens couple to each other, which is
 really a graph of who is next to whom. Right now that is handed over as a list
 of numbers. Try giving the model the graph itself.
 
-## [ ] Make the model say when it does not know
+## [x] Make the model say when it does not know
+
+_Tried: the model that came out of it only ever returned molecules it had already seen, so it could not score at all on the frozen test set. The calibration part of the idea comes back below, as its own idea._
 
 Five guesses with probabilities is what we want, but a chemist also needs to
 know when none of the five is worth trusting. Try a model that keeps some
 probability back for "none of these" and see whether the calibration gets
 better without losing accuracy.
+
+## [ ] Train on roughed-up copies of the clean spectra
+
+The best model so far gets the answer right 19.5% of the time on the simulated
+NMRTrans spectra but only 13.0% on the real NMRShiftDB2 ones. Real spectra are
+messier: couplings are not resolved, peaks sit on top of each other, shifts
+move with the solvent. Try making deliberately degraded copies of the clean
+training spectra — drop the J values, merge peaks that are close together,
+shift everything a little — and train on those as well as the originals.
+
+## [ ] Work out how many hydrogens each peak stands for, before guessing a molecule
+
+How many hydrogens a peak accounts for is the strongest single clue in a
+spectrum, and it adds up to the whole formula. The models reach for it last, if
+at all. Try a model that first predicts the hydrogen count behind each peak,
+and only then builds a molecule that has to match those counts.
+
+## [ ] Guess the skeleton first, then fill in the details
+
+22.5% of the best model's answers are right if stereochemistry is ignored, but
+only 16.6% if it is not — so a fair share of near-misses are the right molecule
+with a bond drawn the wrong way round. Try splitting the job in two: first get
+the bare skeleton of the molecule, then a second step that settles the details
+on top of it.
+
+## [ ] Check a guess by predicting its spectrum back
+
+Instead of only going spectrum to molecule, go the other way as well: take each
+of the five guesses, predict what its spectrum would look like, and compare
+that to the spectrum actually measured. Keep the guesses that match. This is
+the only way to tell two mirror-image or otherwise near-identical molecules
+apart from one spectrum, which is where a lot of the remaining misses are.
+
+## [ ] Combine what the two best models do
+
+The two best models read the spectrum in completely different ways — one as a
+list of peaks with their couplings, one as a picture of the whole curve — and
+score about the same. That usually means they are right about different
+molecules. Take the two best models so far and write one model that keeps what
+works in both.
+
+## [ ] Say how sure it is, for each of the five guesses
+
+Five guesses are only useful to a chemist if the probability on each one can be
+believed: 70% should mean right about seven times out of ten. Try a model whose
+probabilities are fitted on held-out data rather than taken straight out of the
+network, and see whether the probabilities become honest without the accuracy
+dropping.
+
+## [ ] Let it learn from its own confident answers
+
+There are far more real spectra around than there are spectra with a known
+answer. Try this: run the best model over spectra whose molecule we do not
+know, keep only the answers it is very confident about, and train on those as
+if they were true. Never on the frozen test set — that set stays untouched.
