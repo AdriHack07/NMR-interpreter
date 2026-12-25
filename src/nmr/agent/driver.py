@@ -33,9 +33,9 @@ What it survives, because an unattended loop is judged on what it does badly:
 What it cannot do, by construction:
 
   * apply a harness patch. Only Adrien types `git apply`.
-  * commit or push anything but the status file. The only code here that
-    touches the remote is `status.publish`, which assembles its commit from a
-    fixed two-name list.
+  * commit or push anything but the results. The only code here that touches
+    the remote is `status.publish`, which assembles its commit from a fixed
+    list of result files.
 """
 
 from __future__ import annotations
@@ -81,7 +81,7 @@ class DriverConfig:
     pause: float = 5.0
     #: 0 = until stopped.
     max_cycles: int = 0
-    #: Push the status file after every cycle.
+    #: Push the results after every cycle.
     publish: bool = True
     branch: str = status.DEFAULT_BRANCH
     remote: str = "origin"
@@ -419,19 +419,18 @@ class Driver:
         return self.state
 
     def report(self) -> str:
-        """Write the state and the status file, and push the status file."""
+        """Write the state and the status file, and push the results."""
         self.state.save(self.state_path)
-        markdown, data = status.write(self.root, asdict(self.state))
-        if not self.config.publish:
-            return "not published (asked not to)"
-        result = status.publish(
+        result = status.report(
             self.root,
-            {"status.md": markdown, "status.json": data},
+            asdict(self.state),
+            push=self.config.publish,
             branch=self.config.branch,
             remote=self.config.remote,
             message=f"status after {self.state.cycles} cycles",
         )
-        print(f"  {result}")
+        if self.config.publish:
+            print(f"  {result}")
         return result
 
 

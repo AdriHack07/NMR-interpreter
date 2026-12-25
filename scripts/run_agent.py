@@ -18,17 +18,24 @@ nothing:
 The researcher writes one model per run, the harness scores it, and the result
 lands in results/notebook.jsonl. Ideas in ideas/inbox.md are taken first, and
 each one gets a plain-language report in ideas/reports/.
+
+After every run the results are pushed to the `research-status` branch, so they
+can be read without anyone pasting them. --no-publish turns that off. Runs with
+the scripted researcher are for developing the loop and only push with
+--publish.
 """
 
 from __future__ import annotations
 
 import argparse
 import sys
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "src"))
 
+from nmr.agent import status  # noqa: E402
 from nmr.agent.loop import LoopConfig, ResearchLoop, default_paths  # noqa: E402
 from nmr.agent.notebook import NicheGrid, Notebook, leaderboard_lines  # noqa: E402
 from nmr.agent.researcher import (  # noqa: E402
@@ -139,6 +146,14 @@ def main(argv: list[str] | None = None) -> int:
                              "suite in the scratch copy (faster, weaker)")
     parser.add_argument("--status", action="store_true",
                         help="print the leaderboard and niche grid, then exit")
+    parser.add_argument("--publish", action=argparse.BooleanOptionalAction,
+                        default=None,
+                        help="push the results to the status branch after every "
+                             "run (default: yes, except for the scripted "
+                             "researcher)")
+    parser.add_argument("--branch", default=status.DEFAULT_BRANCH,
+                        help="branch the results are pushed to")
+    parser.add_argument("--remote", default="origin")
     args = parser.parse_args(argv)
 
     paths = default_paths(ROOT)
@@ -161,9 +176,33 @@ def main(argv: list[str] | None = None) -> int:
             print(f"missing {path}; run scripts/build_datasets.py first")
             return 1
 
+    with status.console_log(ROOT):
+        return research(args, paths)
+
+
+def research(args, paths) -> int:
+    """The runs themselves, or one confirmation, published as they finish."""
+    researcher = build_researcher(args.researcher, args.model,
+                                  args.researcher_timeout)
+    publish = (args.publish if args.publish is not None
+               else getattr(researcher, "name", "") != "scripted")
+
+    def push(_entry=None) -> None:
+        if publish:
+            print("  " + status.report(ROOT, branch=args.branch,
+                                       remote=args.remote))
+
+    try:
+        return run_loop(args, paths, researcher, push)
+    except (Exception, KeyboardInterrupt):  # Ctrl-C included: say why it stopped, then stop
+        traceback.print_exc()
+        push()
+        raise
+
+
+def run_loop(args, paths, researcher, push) -> int:
     loop = ResearchLoop(
-        researcher=build_researcher(args.researcher, args.model,
-                                    args.researcher_timeout),
+        researcher=researcher,
         paths=paths,
         config=LoopConfig(
             runs=args.runs,
@@ -175,12 +214,13 @@ def main(argv: list[str] | None = None) -> int:
     )
     if args.confirm:
         entry = loop.confirm(args.confirm)
+        push(entry)
         print(f"{entry.model_name}: top5={entry.test_metrics.get('top5', 0):.4f} "
               f"tanimoto={entry.test_metrics.get('mean_best_of_5_tanimoto', 0):.3f} "
               f"on all {entry.test_spectra} frozen test spectra")
         return 0
 
-    entries = loop.run()
+    entries = loop.run(on_run=push)
     scored = [e for e in entries if e.status == "scored"]
     print(f"\n{len(scored)} of {len(entries)} runs produced a score")
     for entry in scored:

@@ -3,7 +3,7 @@
 The driver's whole job is to not stop, so most of these are about the ways a
 run can go wrong: a researcher that dies, one that runs out of quota, a stop
 half way through, a second driver started by accident. The two safety claims
-get a test each: nothing self-applies, and nothing but the status file can be
+get a test each: nothing self-applies, and nothing but the results can be
 pushed.
 """
 
@@ -401,6 +401,141 @@ def test_a_second_publish_builds_on_the_first(tmp_path):
                          cwd=remote, capture_output=True, text=True,
                          check=True).stdout.strip().splitlines()
     assert len(log) == 2
+
+
+def make_repository(tmp_path) -> tuple[Path, Path]:
+    repository, remote = tmp_path / "work", tmp_path / "remote.git"
+    subprocess.run(["git", "init", "--bare", "--quiet", str(remote)], check=True)
+    subprocess.run(["git", "init", "--quiet", str(repository)], check=True)
+    subprocess.run(["git", "remote", "add", "origin", str(remote)],
+                   cwd=repository, check=True)
+    return repository, remote
+
+
+def on_branch(remote: Path, name: str) -> str:
+    return subprocess.run(["git", "show", f"{status.DEFAULT_BRANCH}:{name}"],
+                          cwd=remote, capture_output=True, text=True,
+                          check=True).stdout
+
+
+def test_a_report_publishes_the_results_and_no_code(tmp_path):
+    repository, remote = make_repository(tmp_path)
+    driver = make_driver(repository)
+    add_entry(driver, "good_model")
+    (repository / "results/leaderboard.jsonl").write_text('{"model": "a"}\n')
+    (repository / "ideas/reports").mkdir()
+    (repository / "ideas/reports/20261222-an-idea.md").write_text("# An idea\n")
+    (repository / "ideas/reports/model.py").write_text("print('mine')\n")
+    (repository / "ideas/reports/link.md").symlink_to(repository / "ideas/inbox.md")
+    with status.console_log(repository):
+        print("agy did not answer within 2400s")
+
+    result = status.report(repository)
+    assert "status pushed" in result, result
+    listed = subprocess.run(
+        ["git", "ls-tree", "-r", "--name-only", status.DEFAULT_BRANCH],
+        cwd=remote, capture_output=True, text=True, check=True).stdout.split()
+    assert sorted(listed) == sorted([
+        "console-tail.txt", "ideas/reports/20261222-an-idea.md",
+        "results/leaderboard.jsonl", "results/notebook.jsonl",
+        "status.json", "status.md"])
+    assert "good_model" in on_branch(remote, "results/notebook.jsonl")
+    assert "did not answer within 2400s" in on_branch(remote, "console-tail.txt")
+
+
+@pytest.mark.parametrize("name", [
+    "ideas/reports/../../src/x.md", "ideas/reports/sub/x.md",
+    "ideas/reports/x.py", "ideas/inbox.md", "results/console.log",
+])
+def test_a_name_that_only_looks_like_a_report_is_refused(tmp_path, name):
+    assert "refused" in status.publish(tmp_path, {name: tmp_path / "x"})
+
+
+def test_what_is_published_is_redacted_and_the_disk_is_not(tmp_path, monkeypatch):
+    monkeypatch.setenv("SOME_API_KEY", "abcdef-123456-value")
+    repository, remote = make_repository(tmp_path)
+    driver = make_driver(repository)
+    error = ("/Users/someone/work/x.py failed for a.person@example.com with "
+             "AIzaSy" + "A" * 33 + " and abcdef-123456-value, "
+             "https://user:pw@host/x")
+    add_entry(driver, "leaky", STATUS_BROKEN, error=error)
+    before = driver.paths.notebook.read_text()
+    assert "status pushed" in status.report(repository)
+    for name in ("results/notebook.jsonl", "status.md", "status.json"):
+        text = on_branch(remote, name)
+        for secret in ("someone", "a.person", "AIza", "abcdef-123456", "user:pw"):
+            assert secret not in text, (name, secret)
+    assert json.loads(on_branch(remote, "results/notebook.jsonl"))["error"]
+    assert driver.paths.notebook.read_text() == before
+
+
+def test_redaction_leaves_molecules_alone():
+    smiles = "C[C@@H](N)C(=O)O.CC[C@H](C)c1ccc(Cl)cc1"
+    assert status.redact(smiles) == smiles
+
+
+def test_the_console_tail_is_bounded_and_streams_are_restored(tmp_path):
+    before = sys.stdout, sys.stderr
+    with pytest.raises(RuntimeError):
+        with status.console_log(tmp_path):
+            for number in range(1000):
+                print("line", number)
+            raise RuntimeError
+    assert (sys.stdout, sys.stderr) == before
+    tail = status._console_tail((tmp_path / "results/console.log").read_text())
+    assert "line 999" in tail and "line 5\n" not in tail
+    assert len(tail.splitlines()) <= status.CONSOLE_TAIL_LINES
+
+
+def test_a_report_that_cannot_be_written_is_a_line_not_a_crash(tmp_path):
+    (tmp_path / "results").write_text("a file where the directory should be")
+    assert "status not pushed" in status.report(tmp_path)
+
+
+def test_the_loop_reports_after_each_run_not_at_the_end(tmp_path):
+    driver = make_driver(tmp_path)
+    driver.loop.config.runs = 3
+    order = []
+
+    def run_once(index):
+        order.append(f"run {index}")
+        return add_entry(driver, f"m{index}")
+
+    driver.loop.run_once = run_once
+    driver.loop.run(on_run=lambda entry: order.append(f"push {entry.model_name}"))
+    assert order == ["run 0", "push m0", "run 1", "push m1", "run 2", "push m2"]
+
+
+def agent_script():
+    import importlib.util
+
+    path = Path(__file__).resolve().parents[1] / "scripts/run_agent.py"
+    spec = importlib.util.spec_from_file_location("run_agent_script", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+@pytest.mark.parametrize("name, flag, pushes", [
+    ("antigravity:x", None, 1), ("antigravity:x", False, 0),
+    ("scripted", None, 0), ("scripted", True, 1),
+])
+def test_run_agent_publishes_by_default_except_for_the_seed_bank(
+        monkeypatch, name, flag, pushes):
+    from types import SimpleNamespace
+
+    script = agent_script()
+    pushed = []
+    monkeypatch.setattr(script, "build_researcher",
+                        lambda *a: SimpleNamespace(name=name))
+    monkeypatch.setattr(script.status, "report",
+                        lambda *a, **k: pushed.append(k) or "status pushed")
+    monkeypatch.setattr(script, "run_loop",
+                        lambda args, paths, researcher, push: push() or 0)
+    args = SimpleNamespace(researcher="auto", model=None, researcher_timeout=None,
+                           publish=flag, branch="b", remote="origin")
+    assert script.research(args, None) == 0
+    assert len(pushed) == pushes
 
 
 # --------------------------------------------------------------------------
