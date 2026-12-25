@@ -702,6 +702,6 @@ def test_a_full_test_run_reaches_the_leaderboard_with_its_scorer_version(tmp_pat
     entry = loop.run_once(0)
     assert entry.confirmed is True
     line = json.loads(paths.leaderboard.read_text().splitlines()[-1])
-    assert line["scorer_version"] == 2
+    assert line["scorer_version"] == 3
     assert line["confirmed"] is True
     assert "novel_candidate_rate" in line

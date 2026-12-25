@@ -1,0 +1,165 @@
+{
+  "dataset": "test_experimental.parquet",
+  "default_filter_pass_rate": 0.9993062336194048,
+  "n_molecules": 38918,
+  "rules": {
+    "anti_bredt": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [
+        "O[CH][C]12~[Fe]3456789([CH]%10[CH]~3=[CH]~4[CH]~5=[CH]~6%10)[CH]([CH]~7=[CH]~81)[CH]~9=2 \u2014 a double bond at the bridgehead of a 6-atom cage, which Bredt's rule forbids"
+      ],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 0.9999743049488669,
+        "nmrshiftdb2": 0.9999432463110102,
+        "nmrtrans": 1.0
+      }
+    },
+    "disconnected": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [
+        "COC(=O)[C@@H](N)CC(C)C.O=C(N[C@@H](Cc1ccccc1)C(=O)O)c1ccc(C(F)(F)F)cc1 \u2014 2 separate neutral molecules of 6+ atoms in one candidate",
+        "Ic1ccccc1.O=C(O)C(c1ccccc1)c1ccccc1 \u2014 2 separate neutral molecules of 6+ atoms in one candidate",
+        "CC(C)C[C@@H](N)C(=O)O.O=C1NCCNC1=O.c1ccc2[nH]ccc2c1 \u2014 3 separate neutral molecules of 6+ atoms in one candidate"
+      ],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 0.9998972197954674,
+        "nmrshiftdb2": 0.9999432463110102,
+        "nmrtrans": 0.9998591417034464
+      }
+    },
+    "downfield_without_cause": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [
+        "C1#CCCCCCCC1 \u2014 a signal at or past 6.5 ppm but no proton on anything aromatic, unsaturated or next to a heteroatom",
+        "CCCCCC(C)(CC)B1OC(C)(C)C(C)(C)O1 \u2014 a signal at or past 6.5 ppm but no proton on anything aromatic, unsaturated or next to a heteroatom",
+        "CC(=O)CC(=O)OC12CC3CC(CC(C3)C1)C2 \u2014 a signal at or past 6.5 ppm but no proton on anything aromatic, unsaturated or next to a heteroatom"
+      ],
+      "kind": "spectral",
+      "pass_rate": {
+        "all": 0.999820134642068,
+        "nmrshiftdb2": 0.9997729852440409,
+        "nmrtrans": 0.9998591417034464
+      }
+    },
+    "forbidden_element": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 1.0,
+        "nmrshiftdb2": 1.0,
+        "nmrtrans": 1.0
+      }
+    },
+    "hetero_chain": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [
+        "OOOSOCCc1cc(O)c(O)c(Br)c1Cc1cc(O)c(O)c(Br)c1Br \u2014 a chain of 3 non-aromatic O atoms in a row",
+        "c1ccc(CN2N=C(Oc3ccccc3)NN2)cc1 \u2014 a chain of 4 non-aromatic N atoms in a row",
+        "CCOC(=O)C1(C(=O)OCC)CN=NN1N=C(C)C \u2014 a chain of 4 non-aromatic N atoms in a row"
+      ],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 0.9998972197954674,
+        "nmrshiftdb2": 0.9997729852440409,
+        "nmrtrans": 1.0
+      }
+    },
+    "integration_mismatch": {
+      "default": false,
+      "examples_of_real_molecules_it_removes": [
+        "CC(C)c1ccc2c(c1)C(=O)CC1C(C)(C(=O)[O-])CCCC21C \u2014 25 protons (0 exchangeable) against 28 reported",
+        "CCNC1CCC(C)(C)c2ccccc21 \u2014 21 protons (1 exchangeable) against 23 reported",
+        "B.OCC(CP(c1ccccc1)c1ccccc1)c1cccnc1 \u2014 23 protons (1 exchangeable) against 25 reported"
+      ],
+      "kind": "spectral",
+      "pass_rate": {
+        "all": 0.6143686725936585,
+        "nmrshiftdb2": 0.21640181611804768,
+        "nmrtrans": 0.9436097286130153
+      }
+    },
+    "net_charge": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 1.0,
+        "nmrshiftdb2": 1.0,
+        "nmrtrans": 1.0
+      }
+    },
+    "no_protons": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [],
+      "kind": "spectral",
+      "pass_rate": {
+        "all": 1.0,
+        "nmrshiftdb2": 1.0,
+        "nmrtrans": 1.0
+      }
+    },
+    "radical": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [
+        "Cc1cc(C)c(-c2c3ccccc3[n+](C)c3ccccc23)c(C)c1.[I+] \u2014 2 unpaired electrons: this is a radical, not a molecule",
+        "CC(C)=C[C@@]1(O)C(=O)C(C)(C)C(=O)C(C)(C)[C@@H]1O[C@@H]1O[C]([CH]OC(=O)c2cc(O)c(O)c(O)c2)[C@@H](O)[C@H](O)[C@H]1O \u2014 2 unpaired electrons: this is a radical, not a molecule",
+        "[CH2][Si]([CH2])(Cl)[CH]N1C(=O)[CH][CH][CH]C1=O \u2014 6 unpaired electrons: this is a radical, not a molecule"
+      ],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 0.9996916593864021,
+        "nmrshiftdb2": 0.9993757094211124,
+        "nmrtrans": 0.9999530472344821
+      }
+    },
+    "strained_ring": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 1.0,
+        "nmrshiftdb2": 1.0,
+        "nmrtrans": 1.0
+      }
+    },
+    "too_few_environments": {
+      "default": false,
+      "examples_of_real_molecules_it_removes": [
+        "CC(=O)C1(Cc2c(F)cccc2N=[N+]=[N-])CCCCC1=O \u2014 11 distinct signals but only 9 distinct proton environments",
+        "COC(=O)C(CC(C)C(=O)OC)=S(C)(C)=O \u2014 7 distinct signals but only 6 distinct proton environments",
+        "CC(C)N(/N=N/c1ccccc1B(O)O)C(C)C \u2014 9 distinct signals but only 7 distinct proton environments"
+      ],
+      "kind": "spectral",
+      "pass_rate": {
+        "all": 0.8971170152628604,
+        "nmrshiftdb2": 0.9698637911464245,
+        "nmrtrans": 0.8369330453563715
+      }
+    },
+    "unparseable": {
+      "default": false,
+      "examples_of_real_molecules_it_removes": [],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 1.0,
+        "nmrshiftdb2": 1.0,
+        "nmrtrans": 1.0
+      }
+    },
+    "wrong_formula": {
+      "default": true,
+      "examples_of_real_molecules_it_removes": [
+        "CC(C)(C)C[P]1(CC(C)(C)C)CC[P@@](CC(C)(C)C)(C(C)(C)C)[Ni+]12~[H]C1C3CC(C4C=CCC43)[CH]12 \u2014 the molecular formula is not C31H59NiP2+"
+      ],
+      "kind": "structure",
+      "pass_rate": {
+        "all": 0.9999743049488669,
+        "nmrshiftdb2": 0.9999432463110102,
+        "nmrtrans": 1.0
+      }
+    }
+  }
+}

@@ -37,6 +37,8 @@ from pathlib import Path
 PROTECTED: tuple[str, ...] = (
     "src/nmr/eval/",              # the scorer: what counts as a correct answer
     "src/nmr/chem/checkers.py",   # validity, formula, integration, Tanimoto
+    "src/nmr/chem/sanity.py",     # the hard chemistry filter and its rules
+    "scripts/check_sanity_ceiling.py",  # the evidence the filter is safe
     "src/nmr/data/schema.py",     # the data format every record is read into
     "splits/",                    # the frozen test manifest
     "data/",                      # the data itself, test parquet included

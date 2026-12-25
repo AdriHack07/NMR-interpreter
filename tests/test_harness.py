@@ -172,7 +172,10 @@ def test_scorer_reports_zero_when_every_answer_is_wrong():
         def predict(self, spectrum, top_k=5):
             return [Candidate("CCCCCCCC", 1.0)]
 
-    report = evaluate(Wrong(), BANK, dataset_name="self")
+    # The filter is off here on purpose: the point is what the scorer measures
+    # when a wrong-formula candidate is left in place. With it on, the
+    # candidate is deleted instead, which the sanity tests cover.
+    report = evaluate(Wrong(), BANK, dataset_name="self", sanity_filter=False)
     assert report.metrics["top5"] == 0.0
     assert report.metrics["formula_match"] == 0.0
     assert report.metrics["valid_smiles"] == 1.0
@@ -190,7 +193,8 @@ def test_calibration_error_punishes_overconfidence():
         def predict(self, spectrum, top_k=5):
             return [Candidate("CCCCCCCC", 1.0)]
 
-    report = evaluate(Overconfident(), BANK, dataset_name="self")
+    report = evaluate(Overconfident(), BANK, dataset_name="self",
+                      sanity_filter=False)
     assert report.metrics["ece"] == pytest.approx(1.0)
 
 
@@ -246,7 +250,7 @@ def test_a_hundred_candidates_are_scored_as_five():
 def test_a_probability_above_one_cannot_escape_the_calibration_bins():
     """1.01 used to fall outside every bin and score a perfect ECE."""
     report = evaluate(_Answers([Candidate("CCCCCCCC", 1.01)]), BANK,
-                      dataset_name="self")
+                      dataset_name="self", sanity_filter=False)
     assert report.metrics["mean_top1_probability"] == pytest.approx(1.0)
     assert report.metrics["ece"] == pytest.approx(1.0)
     assert report.metrics["brier"] == pytest.approx(1.0)
@@ -302,14 +306,15 @@ def test_novelty_separates_a_retriever_from_a_generator():
                          dataset_name="self", known_skeletons=known)
     assert retriever.metrics["novel_candidate_rate"] == 0.0
     generator = evaluate(_Answers([Candidate("CCCCCCCC", 0.5)]), BANK,
-                         dataset_name="self", known_skeletons=known)
+                         dataset_name="self", known_skeletons=known,
+                         sanity_filter=False)
     assert generator.metrics["novel_candidate_rate"] == 1.0
 
 
 def test_scores_are_reported_by_source_and_by_molecule_size():
     model = PeakRetrievalModel().fit(BANK)
     report = evaluate(model, BANK, dataset_name="self")
-    assert report.metrics["scorer_version"] == 2
+    assert report.metrics["scorer_version"] == 3
     assert report.strata["source"]["test"]["n_spectra"] == 3
     assert report.strata["source"]["test"]["top5_2d"] == 1.0
     assert "<=10" in report.strata["heavy_atoms"]

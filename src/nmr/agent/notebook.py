@@ -202,6 +202,10 @@ def metrics_line(entry: Entry) -> str:
         f"top5={m.get('top5', 0.0):.3f}",
         f"tanimoto={m.get('mean_best_of_5_tanimoto', 0.0):.3f}",
         f"formula={m.get('formula_match', 0.0):.2f}",
+        # Absent is not 1.00 either: a row scored before the chemistry filter
+        # existed was never filtered.
+        "sane=" + (f"{m['sane_candidate_rate']:.2f}"
+                   if "sane_candidate_rate" in m else "n/a"),
         f"valid={m.get('valid_smiles', 0.0):.2f}",
         # Absent is not zero: a run scored before novelty was measured, or with
         # no training set handed to the scorer, knows nothing about it.

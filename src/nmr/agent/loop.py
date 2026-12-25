@@ -91,6 +91,10 @@ class LoopConfig:
     search_sample: int = 0
     #: Fixed, so every run is scored on the same sample.
     sample_seed: int = 20261222
+    #: The hard chemistry filter of `nmr.chem.sanity`, applied by the scorer to
+    #: every candidate before it is ranked. Off reproduces scorer v2 exactly,
+    #: which is how the filter's effect on a model is measured.
+    sanity_filter: bool = True
 
 
 class ResearchLoop:
@@ -280,7 +284,8 @@ class ResearchLoop:
                      else f"of the {len(test)} frozen test spectra"))
             report = evaluate(model, scored_on,
                               dataset_name=Path(self.paths.test).stem,
-                              known_skeletons=self.known_skeletons())
+                              known_skeletons=self.known_skeletons(),
+                              sanity_filter=self.config.sanity_filter)
             entry.strata = report.strata
             entry.test_metrics = report.metrics
             entry.status = STATUS_SCORED
@@ -323,7 +328,8 @@ class ResearchLoop:
         model.fit(train)
         print(f"  confirming {model_name} on all {len(test)} frozen test spectra")
         report = evaluate(model, test, dataset_name=Path(self.paths.test).stem,
-                          known_skeletons=self.known_skeletons())
+                          known_skeletons=self.known_skeletons(),
+                          sanity_filter=self.config.sanity_filter)
         entry = Entry(
             run_id=_run_id(),
             hypothesis=previous.hypothesis,
