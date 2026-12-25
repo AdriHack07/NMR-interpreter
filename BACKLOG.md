@@ -16,11 +16,20 @@ test set.
 | | |
 |---|---|
 | Kind | Harness |
-| Status | In progress in the thread "Add chemistry sanity checks to predictions" |
+| Status | Done, merged 2026-12-25 (PR 8) |
 
 Hard-coded chemistry rules that throw out impossible molecules before they are
 scored, so a model never spends one of its five guesses on something no chemist
-would accept. Being built elsewhere — do not start a second copy of it here.
+would accept. Built: one rule table in `src/nmr/chem/sanity.py` feeds both the
+researcher's prompt and a filter the scorer applies before ranking, which
+reports `sane_candidate_rate` and `filter_reasons` per run. Scorer version 3;
+`--no-sanity-filter` scores as v2 did. 99.93% of the 38,918 real molecules in
+the frozen test set pass the filter (`scripts/check_sanity_ceiling.py`).
+
+One finding worth carrying into any model work: the integration check is NOT a
+sign of nonsense. The true molecule passes it only 61% of the time, 22% on the
+NMRShiftDB2 half, so a model at 0.62 is at the ceiling. It is measured,
+reported beside `integration_consistent_ceiling`, and never filtered on.
 
 ## Model combinations, three ways
 
