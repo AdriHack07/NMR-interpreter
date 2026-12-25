@@ -120,7 +120,9 @@ marker and are always taken first.
 
 The driver, the status publisher and `scripts/run_forever.py` are `PROTECTED`:
 a harness run may not rewrite the policy that decides when it is asked for a
-patch, nor the only code that can write to the remote. Nothing the driver does
+patch, nor the only code that can write to the remote. After every run
+the notebook, the leaderboard, the reports and the end of the console log are
+pushed to the `research-status` branch. Nothing the driver does
 applies a patch — that is still Adrien typing `git apply`.
 
 ## Current state

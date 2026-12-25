@@ -269,12 +269,22 @@ hold only one driver at a time (`results/driver.lock`).
 
 Nothing on the machine running the loop can start a session in the project, so
 the driver does not try to tell anyone anything. It leaves a report instead:
-after every cycle it pushes `status.md` and `status.json` to the
-`research-status` branch, which holds those two files and nothing else.
+after every cycle it pushes the results to the `research-status` branch.
+`scripts/run_agent.py` does the same after every run, so a long `--runs N`
+session is visible while it is still going (`--no-publish` turns it off; the
+`scripted` researcher only publishes with `--publish`).
+
+| On the branch | What it is |
+| --- | --- |
+| `status.md`, `status.json` | the summary, for a person and for a program |
+| `results/notebook.jsonl` | every run, with its scores or its error |
+| `results/leaderboard.jsonl` | runs scored on the whole frozen test set |
+| `ideas/reports/*.md` | the plain-language reports |
+| `console-tail.txt` | the last 300 lines the loop printed |
 
 ```bash
 git fetch origin research-status && git show origin/research-status:status.md
-python scripts/run_forever.py --status-only        # write and push it now
+python scripts/run_forever.py --status-only        # push what is on disk now
 python scripts/run_forever.py --status-only --no-publish   # just print it
 ```
 
@@ -283,12 +293,16 @@ best model, which niches are filled, how many ideas are waiting, which harness
 changes passed review and are waiting for you, and what the driver last
 survived.
 
-The commit is built with git plumbing from a fixed two-name list, on a
-throwaway index, so no model code and no harness patch can reach the remote
+The commit is built with git plumbing from a fixed list of files, on a
+throwaway index, so no model file and no harness patch can reach the remote
 even by accident — and the index of your own working tree is never touched.
 `src/nmr/agent/driver.py`, `src/nmr/agent/status.py` and
 `scripts/run_forever.py` are in `PROTECTED`, so a harness run cannot rewrite
 the policy or the publisher either.
+
+Home directories, email addresses and anything shaped like a key or a token are
+replaced in the published copies, because this repository can be read by anyone.
+The files on your disk stay as they are.
 
 ### Useful flags
 

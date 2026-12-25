@@ -10,3 +10,4 @@ results/status.md
 results/status.json
 results/driver_state.json
 results/driver.lock
+results/console.log

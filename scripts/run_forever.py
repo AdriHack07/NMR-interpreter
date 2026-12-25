@@ -8,8 +8,8 @@ On the machine that holds the Google sign-in:
 
 That is the whole command. It does experiments one after another, asks the
 researcher for new ideas as the queue empties, every fifth cycle asks it to fix
-the harness instead, and after every cycle pushes a short status file to the
-`research-status` branch so the project can see how it is going without you
+the harness instead, and after every cycle pushes the results (status, notebook,
+leaderboard, reports, end of the console log) to the `research-status` branch so the project can see how it is going without you
 pasting anything.
 
 It does not stop on its own:
@@ -21,9 +21,9 @@ It does not stop on its own:
     rewritten.
 
 Two things it cannot do: apply a harness patch (that is you typing `git apply`)
-and commit anything but the status file.
+and commit anything but the results.
 
-    python scripts/run_forever.py --status-only   # write the status, don't run
+    python scripts/run_forever.py --status-only   # push the results so far
     python scripts/run_forever.py --cycles 3      # a short test
     python scripts/run_forever.py --no-publish    # don't touch the remote
 """
@@ -88,24 +88,22 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--explore-every", type=int, default=5,
                         help="every Nth model run aims at a weak or empty niche")
     parser.add_argument("--branch", default=status.DEFAULT_BRANCH,
-                        help="branch the status file is pushed to")
+                        help="branch the results are pushed to")
     parser.add_argument("--remote", default="origin")
     parser.add_argument("--no-publish", action="store_true",
                         help="write the status file but do not push it")
     parser.add_argument("--status-only", action="store_true",
-                        help="write and push the status file and exit, without "
-                             "running anything")
+                        help="push the results already on disk and exit, "
+                             "without running anything")
     args = parser.parse_args(argv)
 
     state = DriverState.load(ROOT / "results/driver_state.json")
 
     if args.status_only:
-        markdown, json_path = status.write(ROOT, asdict(state))
-        print(markdown.read_text())
-        if not args.no_publish:
-            print(status.publish(ROOT, {"status.md": markdown,
-                                        "status.json": json_path},
-                                 branch=args.branch, remote=args.remote))
+        result = status.report(ROOT, asdict(state), push=not args.no_publish,
+                               branch=args.branch, remote=args.remote)
+        print((ROOT / "results/status.md").read_text())
+        print(result)
         return 0
 
     paths = default_paths(ROOT)
@@ -139,7 +137,8 @@ def main(argv: list[str] | None = None) -> int:
         ),
     )
     try:
-        driver.run()
+        with status.console_log(ROOT):
+            driver.run()
     except AlreadyRunning as error:
         print(error)
         return 1

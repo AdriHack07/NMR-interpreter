@@ -1,33 +1,41 @@
-"""The outward channel: one small status file, and a branch that holds nothing
+"""The outward channel: the results of the loop, on a branch that holds nothing
 else.
 
-The driver runs on Adrien's Mac. Nothing on that machine can start a session in
+The loop runs on Adrien's Mac. Nothing on that machine can start a session in
 the project, so the loop cannot report by waking anyone up; it has to leave its
 report somewhere that can be read later. This module writes that report and
 pushes it to a branch of its own.
 
 The push is built with git plumbing rather than `git commit`, on a temporary
-index, from a tree assembled file by file out of `PUBLISHED` and nothing else.
-That is the point of doing it the hard way: the driver runs unattended beside a
+index, from a tree assembled file by file out of `PUBLISHED`, plus the reports
+in `ideas/reports/`, and nothing else.
+That is the point of doing it the hard way: the loop runs unattended beside a
 working tree that holds generated models and proposed harness patches, and this
 code physically cannot put any of them in a commit. There is no `git add`, no
 `-a`, and the working tree's index is never touched.
 
     results/status.md    the report, for a person
     results/status.json  the same numbers, for a program
+    results/notebook.jsonl, results/leaderboard.jsonl   the records themselves
+    ideas/reports/*.md   the plain-language reports
+    results/console.log  the end of what the loop printed (`console-tail.txt`)
 
-Both are written into the working tree too (and git-ignored there), so
-`--status-only` is useful without a remote.
+The repository may be public, so every file goes through `redact` on its way
+out: home directories, email addresses and anything shaped like a credential
+are replaced. The files on disk are never changed.
 """
 
 from __future__ import annotations
 
 import json
 import os
+import re
 import subprocess
+import sys
 import time
+from contextlib import contextmanager
 from pathlib import Path
-from typing import Sequence
+from typing import Iterator, Sequence
 
 from .inbox import Inbox
 from .notebook import (
@@ -41,8 +49,26 @@ from .notebook import (
 )
 
 #: The only paths that may ever reach the status branch, by their name in the
-#: commit. Anything else is not published, whatever asks for it.
-PUBLISHED: tuple[str, ...] = ("status.md", "status.json")
+#: commit, and where each one is on disk. Apart from the reports matched by
+#: `REPORT_NAME`, anything else is not published, whatever asks for it.
+SOURCES: dict[str, str] = {
+    "status.md": "results/status.md",
+    "status.json": "results/status.json",
+    "results/notebook.jsonl": "results/notebook.jsonl",
+    "results/leaderboard.jsonl": "results/leaderboard.jsonl",
+    "console-tail.txt": "results/console.log",
+}
+PUBLISHED: tuple[str, ...] = tuple(SOURCES)
+
+#: A plain-language report: one Markdown file directly in `ideas/reports/`.
+REPORT_NAME = re.compile(r"ideas/reports/[A-Za-z0-9][A-Za-z0-9._-]*\.md")
+
+#: How much of the console log is published, and how big the log may grow on
+#: disk before a new session trims it.
+CONSOLE_TAIL_LINES = 300
+CONSOLE_TAIL_CHARS = 40_000
+CONSOLE_MAX_BYTES = 2_000_000
+CONSOLE_KEEP_BYTES = 200_000
 
 #: The branch the report is pushed to. It shares no history with `main`: its
 #: first commit has no parent, so nothing of the code is ever in it.
@@ -64,6 +90,8 @@ def summary(
     root = Path(root)
     notebook = Notebook(root / "results/notebook.jsonl")
     entries = notebook.entries()
+    for entry in entries:  # before anything shortens it: half a key still leaks
+        entry.error = redact(entry.error) if entry.error else entry.error
     inbox = Inbox(root / "ideas/inbox.md")
     state = state or {}
 
@@ -127,7 +155,7 @@ def _markdown(data: dict, best: Sequence[Entry], recent: Sequence[Entry],
     lines = [
         "# Research loop status",
         "",
-        f"Written {data['written_at']} by the driver on Adrien's machine.",
+        f"Written {data['written_at']} on Adrien's machine.",
         "",
         "## Where it stands",
         "",
@@ -193,9 +221,10 @@ def _markdown(data: dict, best: Sequence[Entry], recent: Sequence[Entry],
         "",
         "---",
         "",
-        "This branch holds this file and nothing else, by construction: the "
-        "driver builds the commit out of a fixed list of paths, so no model "
-        "code and no harness patch can reach it.",
+        "Beside this file: `results/notebook.jsonl`, "
+        "`results/leaderboard.jsonl`, `ideas/reports/` and "
+        "`console-tail.txt`. The commit is built out of a fixed list of "
+        "paths, so no model file and no harness patch can reach this branch.",
         "",
     ]
     return "\n".join(lines)
@@ -214,15 +243,134 @@ def write(root: Path, state: dict | None = None) -> tuple[Path, Path]:
 
 
 # --------------------------------------------------------------------------
+# The console log
+# --------------------------------------------------------------------------
+
+class _Tee:
+    """A stream that also writes to the log. A log that cannot be written to
+    must not stop the research, so those errors are dropped."""
+
+    def __init__(self, stream, log) -> None:
+        self._stream = stream
+        self._log = log
+
+    def write(self, text: str) -> int:
+        try:
+            self._log.write(text)
+            self._log.flush()
+        except (OSError, ValueError):
+            pass
+        return self._stream.write(text)
+
+    def flush(self) -> None:
+        self._stream.flush()
+
+    def __getattr__(self, name: str):
+        return getattr(self._stream, name)
+
+
+@contextmanager
+def console_log(root: Path) -> Iterator[None]:
+    """Copy everything printed inside the block to `results/console.log`."""
+    path = Path(root) / SOURCES["console-tail.txt"]
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists() and path.stat().st_size > CONSOLE_MAX_BYTES:
+            path.write_bytes(path.read_bytes()[-CONSOLE_KEEP_BYTES:])
+        log = path.open("a", encoding="utf-8")
+    except OSError as error:
+        print(f"no console log this time: {error}")
+        yield
+        return
+    stdout, stderr = sys.stdout, sys.stderr
+    log.write(f"\n===== started {time.strftime('%Y-%m-%d %H:%M:%S')} =====\n")
+    sys.stdout, sys.stderr = _Tee(stdout, log), _Tee(stderr, log)
+    try:
+        yield
+    finally:
+        sys.stdout, sys.stderr = stdout, stderr
+        log.close()
+
+
+def _console_tail(text: str) -> str:
+    lines = text.splitlines()[-CONSOLE_TAIL_LINES:]
+    return "\n".join(lines)[-CONSOLE_TAIL_CHARS:] + "\n"
+
+
+# --------------------------------------------------------------------------
+# What must not leave the machine
+# --------------------------------------------------------------------------
+
+_REDACTIONS: tuple[tuple[re.Pattern, str], ...] = (
+    (re.compile(r"(\w+://)[^/\s@\"']+@"), r"\1[redacted]@"),
+    (re.compile(r"\b(?:AIza[\w-]{20,}|ya29\.[\w.-]+|gh[a-z]_\w{20,}"
+                r"|github_pat_\w{20,}|hf_[A-Za-z0-9]{20,}|sk-[\w-]{20,})"),
+     "[redacted]"),
+    (re.compile(r"(?i)\b(bearer\s+)[\w.~+/=-]{12,}"), r"\1[redacted]"),
+    (re.compile(r"[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[A-Za-z]{2,}"), "[email]"),
+    (re.compile(r"/(?:Users|home)/[^/\s\"'\\]+"), "~"),
+)
+_SECRET_NAME = re.compile(r"(?i)key|token|secret|password|credential")
+
+
+def redact(text: str) -> str:
+    """`text` without credentials, email addresses or home directories."""
+    for name, value in os.environ.items():
+        if _SECRET_NAME.search(name) and len(value) >= 12:
+            text = text.replace(value, "[redacted]")
+    for pattern, replacement in _REDACTIONS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
+# --------------------------------------------------------------------------
 # The push: plumbing only, a fixed list of paths
 # --------------------------------------------------------------------------
 
 def _git(root: Path, *args: str, env: dict | None = None,
-         timeout: float = 60.0) -> subprocess.CompletedProcess:
+         timeout: float = 60.0, stdin: str | None = None,
+         ) -> subprocess.CompletedProcess:
+    # Never stop to ask for a password: nobody may be there to type it.
+    env = dict(env if env is not None else os.environ, GIT_TERMINAL_PROMPT="0")
     return subprocess.run(
         ["git", *args], cwd=root, capture_output=True, text=True,
+        encoding="utf-8", errors="replace", input=stdin,
         timeout=timeout, check=False, env=env,
     )
+
+
+def allowed(name: str) -> bool:
+    """Whether a file may be published under this name."""
+    return name in PUBLISHED or REPORT_NAME.fullmatch(name) is not None
+
+
+def collect(root: Path) -> dict[str, Path]:
+    """Every publishable file that exists, by its name in the commit."""
+    root = Path(root)
+    files = {name: root / source for name, source in SOURCES.items()}
+    for path in (root / "ideas/reports").glob("*.md"):
+        files[f"ideas/reports/{path.name}"] = path
+    return {name: path for name, path in files.items()
+            if allowed(name) and path.is_file() and not path.is_symlink()}
+
+
+def report(
+    root: Path,
+    state: dict | None = None,
+    push: bool = True,
+    branch: str = DEFAULT_BRANCH,
+    remote: str = "origin",
+    message: str | None = None,
+) -> str:
+    """Write the status files and push everything publishable. Never raises."""
+    try:
+        write(root, state)
+        if not push:
+            return "not published (asked not to)"
+        return publish(root, collect(root), branch=branch, remote=remote,
+                       message=message)
+    except Exception as error:  # noqa: BLE001 - reporting must not stop research
+        return f"status not pushed: {type(error).__name__}: {error}"
 
 
 def publish(
@@ -234,9 +382,9 @@ def publish(
 ) -> str:
     """Commit `files` onto `branch` and push it. Returns a one-line result.
 
-    `files` maps a name in `PUBLISHED` to a file on disk. A name outside that
-    list is refused: this function is the only thing in the driver that can
-    write to the remote, and it can write two files.
+    `files` maps a name to a file on disk. A name that is neither in
+    `PUBLISHED` nor a report is refused: this function is the only thing in the
+    loop that can write to the remote. What is stored is the redacted text.
 
     Never raises. A machine that is offline, a remote that rejects the push, a
     missing git: all of them come back as a line of text, because a status push
@@ -244,10 +392,10 @@ def publish(
     """
     root = Path(root)
     for name in files:
-        if name not in PUBLISHED:
+        if not allowed(name):
             return f"refused to publish {name!r}: not in the published list"
 
-    index = root / ".git" / "status-index"
+    index = root / ".git" / f"status-index-{os.getpid()}"
     environment = dict(
         os.environ,
         GIT_INDEX_FILE=str(index),
@@ -263,7 +411,11 @@ def publish(
             return "could not build an empty index for the status commit"
 
         for name, path in sorted(files.items()):
-            blob = _git(root, "hash-object", "-w", "--", str(path))
+            text = Path(path).read_text(encoding="utf-8", errors="replace")
+            text = redact(text)
+            if name == "console-tail.txt":
+                text = _console_tail(text)
+            blob = _git(root, "hash-object", "-w", "--stdin", stdin=text)
             if blob.returncode != 0:
                 return f"could not store {name}: {_tail(blob.stderr)}"
             added = _git(root, "update-index", "--add", "--cacheinfo",
@@ -312,4 +464,14 @@ def _tail(text: str, limit: int = 160) -> str:
     return cleaned[-limit:] if cleaned else "(no output)"
 
 
-__all__ = ["DEFAULT_BRANCH", "PUBLISHED", "publish", "summary", "write"]
+__all__ = [
+    "DEFAULT_BRANCH",
+    "PUBLISHED",
+    "collect",
+    "console_log",
+    "publish",
+    "redact",
+    "report",
+    "summary",
+    "write",
+]

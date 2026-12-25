@@ -25,7 +25,7 @@ import time
 import traceback
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
+from typing import Callable, Sequence
 
 from ..data.schema import Record
 from ..eval.evaluate import evaluate, training_skeletons
@@ -291,7 +291,8 @@ class ResearchLoop:
 
         return self._finish(entry, idea, started)
 
-    def run(self) -> list[Entry]:
+    def run(self, on_run: Callable[[Entry], None] | None = None) -> list[Entry]:
+        """Every run in turn. `on_run` is called as each one finishes."""
         entries = []
         for index in range(self.config.runs):
             print(f"run {index + 1} of {self.config.runs} "
@@ -301,6 +302,8 @@ class ResearchLoop:
             entries.append(entry)
             print(f"  {entry.model_name}: {entry.status} "
                   f"in {time.time() - started:.0f}s")
+            if on_run:
+                on_run(entry)
         return entries
 
     def confirm(self, model_name: str) -> Entry:
