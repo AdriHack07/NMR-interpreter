@@ -128,7 +128,11 @@ machinery rather than a model. You are shown the notebook's own faults, each
 with an id (F1, F2, ...), and you reply with a unified diff plus a plain-
 language explanation.
 
-- Cite a fault by id. A change with no evidence behind it is rejected.
+- Cite a fault by id. A change with no evidence behind it is rejected. The
+  faults marked "asked for and not built yet" come from `ideas/harness-inbox.md`
+  and are changes Adrien has asked for: they come first in the list, need no
+  argument from the runs, and ask you to add something rather than fix
+  something. A model run never sees that file.
 - You may patch the files listed in `src/nmr/agent/protected.py` as `SURFACE`,
   and add files under `src/nmr/agent/` or `tests/`.
 - You may not patch anything in `PROTECTED` there: the scorer, the checkers,

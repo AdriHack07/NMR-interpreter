@@ -318,3 +318,70 @@ def test_scores_are_reported_by_source_and_by_molecule_size():
     assert report.strata["source"]["test"]["n_spectra"] == 3
     assert report.strata["source"]["test"]["top5_2d"] == 1.0
     assert "<=10" in report.strata["heavy_atoms"]
+
+
+# --------------------------------------------------------------------------
+# The harness inbox: changes Adrien asked for, shown as faults to cite
+# --------------------------------------------------------------------------
+
+def _entry(**kw):
+    """A minimal scored entry, so the digest has a window to describe."""
+    from nmr.agent.notebook import Entry
+
+    fields = dict(
+        run_id="20261225-000000",
+        model_name="m",
+        hypothesis="h",
+        status="scored",
+        niche=("peak_set", "smiles", "transformer"),
+        test_metrics={"top5_2d": 0.2},
+    )
+    fields.update(kw)
+    return Entry(**fields)
+
+
+def test_harness_asks_come_first_and_get_ids():
+    from nmr.agent import history
+
+    found = history.faults(
+        [_entry(status="broken", error="boom")],
+        harness_asks=[("Save the guesses", "one line per spectrum")],
+    )
+    assert found[0].fault_id == "F1"
+    assert found[0].kind == "asked for and not built yet"
+    assert "Save the guesses" in found[0].detail
+    assert [f.fault_id for f in found] == [f"F{i}" for i in range(1, len(found) + 1)]
+
+
+def test_an_ask_is_a_fault_even_with_an_empty_notebook():
+    from nmr.agent import history
+
+    text, found = history.digest([], harness_asks=[("Do a thing", "because")])
+    assert len(found) == 1
+    assert "Do a thing" in text
+    assert found[0].fault_id == "F1"
+    assert history.digest([])[1] == []
+
+
+def test_harness_run_reads_the_harness_inbox(tmp_path):
+    from nmr.agent import meta
+
+    (tmp_path / "ideas").mkdir()
+    (tmp_path / "ideas/harness-inbox.md").write_text(
+        "## [ ] Save the guesses\n\nOne line per spectrum.\n"
+        "\n## [x] Already applied\n\nNot shown.\n"
+    )
+    (tmp_path / "results").mkdir()
+    paths = meta.default_harness_paths(tmp_path)
+    assert paths.harness_inbox == tmp_path / "ideas/harness-inbox.md"
+
+    text, found = meta.HarnessRun(None, tmp_path, paths).digest()
+    assert "Save the guesses" in text
+    assert "Already applied" not in text
+    assert found[0].kind == "asked for and not built yet"
+
+
+def test_the_brief_tells_the_researcher_what_an_ask_is():
+    from nmr.agent import meta
+
+    assert "asked for and not built yet" in meta.HARNESS_BRIEF

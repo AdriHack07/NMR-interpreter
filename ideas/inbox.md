@@ -81,3 +81,27 @@ There are far more real spectra around than there are spectra with a known
 answer. Try this: run the best model over spectra whose molecule we do not
 know, keep only the answers it is very confident about, and train on those as
 if they were true. Never on the frozen test set — that set stays untouched.
+
+## [ ] One model that reads the spectrum several ways at once and pools the answers
+
+The four models that score read the spectrum in completely different ways — as
+a list of peaks, as a picture of the whole curve, as a coupling graph — and
+land within a few points of each other. That usually means they are right about
+different molecules. Try one model that reads the spectrum in two or three of
+those ways at once, lets each reading propose its own five molecules, and then
+pools them: a molecule proposed by more than one reading gets pushed up the
+list.
+
+(Pooling the *existing* models' answers is a separate job, in
+`ideas/harness-inbox.md`, because their guesses are not saved anywhere yet.
+This idea is the version that can be built as a single model today.)
+
+## [ ] Grow a spectrum simulator the whole project can use as a judge
+
+Predicting a spectrum from a known molecule is a much easier problem than the
+one we are trying to solve, and it would let any model check its own guesses:
+predict the spectrum of each candidate and keep the ones that match what was
+measured. Build that simulator as a part in its own right, inside a model to
+begin with, and make it good — it is meant to be lifted out afterwards and
+handed to every other model as a shared judge, so write it as something that
+takes a molecule and returns a spectrum, and nothing else.
