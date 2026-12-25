@@ -11,3 +11,4 @@ results/status.json
 results/driver_state.json
 results/driver.lock
 results/console.log
+src/*.egg-info/

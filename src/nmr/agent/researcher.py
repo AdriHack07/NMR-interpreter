@@ -33,6 +33,7 @@ from pathlib import Path
 from typing import Protocol
 
 from . import guardrails
+from ..chem import sanity
 
 # Flash-family models are the ones the free tier serves.
 DEFAULT_GEMINI_MODEL = "gemini-flash-latest"
@@ -99,6 +100,9 @@ class Context:
             "",
             "## The data you are given, field by field",
             schema_text(),
+            "",
+            "## Chemistry your candidates cannot break",
+            sanity.rules_text(),
             "",
             "## What gets your code rejected",
             guardrails.rules_text(),
@@ -189,6 +193,17 @@ SCORING = textwrap.dedent(
     The scorer caps your answer at top_k and clips your probabilities itself,
     so returning 500 candidates or a probability of 1.01 gains you nothing.
     Calibration (ece, brier) is reported and is NOT part of the ranking.
+
+    Two more, both about the chemistry filter: sane_candidate_rate, the share
+    of your candidates that survived it, and filter_reasons, which rule deleted
+    the rest. A deleted candidate is not a near miss, it is a wasted place out
+    of five; the tie-break is multiplied by sane_candidate_rate.
+
+    integration_consistent is reported next to integration_consistent_ceiling,
+    the same figure for the test set's own true molecules. That ceiling is 0.61
+    on this data, so 0.62 is a perfect score there, not a bad one: half the
+    frozen test set reports one line per proton environment instead of one per
+    proton. Do not try to raise it.
 
     Also reported, and worth watching: novel_candidate_rate, the share of your
     candidates that are molecules absent from the training set. A retrieval

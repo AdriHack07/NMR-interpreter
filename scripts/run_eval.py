@@ -36,6 +36,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--test", default="data/processed/test_experimental.parquet")
     parser.add_argument("--limit", type=int, default=0,
                         help="score only the first N test spectra")
+    parser.add_argument("--sanity-filter", action=argparse.BooleanOptionalAction,
+                        default=True,
+                        help="apply the hard chemistry filter to every "
+                             "candidate before ranking (default on); "
+                             "--no-sanity-filter scores as scorer v2 did")
     parser.add_argument("--results", default="results")
     parser.add_argument("--param", nargs="*", default=[],
                         help="model hyperparameters, as name=value")
@@ -76,6 +81,7 @@ def main(argv: list[str] | None = None) -> int:
         dataset_name=Path(args.test).stem,
         progress_every=max(1000, len(test_records) // 10 or 1),
         known_skeletons=training_skeletons(train_records),
+        sanity_filter=args.sanity_filter,
     )
     report.dataset["train_files"] = list(args.train)
     report.dataset["train_spectra"] = len(train_records)

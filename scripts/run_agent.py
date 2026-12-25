@@ -126,6 +126,11 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--confirm", metavar="MODEL", default=None,
                         help="re-score a model on the whole frozen test set "
                              "and exit")
+    parser.add_argument("--sanity-filter", action=argparse.BooleanOptionalAction,
+                        default=True,
+                        help="apply the hard chemistry filter to every "
+                             "candidate before ranking (default on); "
+                             "--no-sanity-filter scores as scorer v2 did")
     parser.add_argument("--explore-every", type=int, default=5,
                         help="every Nth run aims at a weak or empty niche")
     parser.add_argument("--harness-run", action="store_true",
@@ -210,6 +215,7 @@ def run_loop(args, paths, researcher, push) -> int:
             test_limit=args.test_limit,
             explore_every=args.explore_every,
             search_sample=args.search_sample,
+            sanity_filter=args.sanity_filter,
         ),
     )
     if args.confirm:

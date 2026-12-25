@@ -237,6 +237,7 @@ def write_report(
                 "too: it rules the approach out at this size."
             )
         lines.append("")
+        lines += _filter_lines(metrics)
 
     lines += [
         "## Details, if you want them",
@@ -250,6 +251,52 @@ def write_report(
     ]
     path.write_text("\n".join(lines))
     return path
+
+
+#: Plain names for the sanity rules, for a report Adrien reads.
+_FILTER_NAMES = {
+    "wrong_formula": "had the wrong molecular formula",
+    "radical": "were radicals rather than molecules",
+    "net_charge": "carried a charge the formula does not",
+    "forbidden_element": "used an element that is not in the formula",
+    "disconnected": "were two separate molecules in one answer",
+    "hetero_chain": "had an impossible chain of oxygens or nitrogens",
+    "strained_ring": "put a triple bond or an allene in a ring too small for it",
+    "anti_bredt": "had a double bond at a bridgehead, which cannot be made",
+    "no_protons": "had no hydrogens at all",
+    "downfield_without_cause": "had nothing that could produce the signals "
+                              "seen past 6.5 ppm",
+    "unparseable": "were not readable as a molecule",
+    "integration_mismatch": "disagreed with the reported integration",
+    "too_few_environments": "had fewer kinds of proton than there are signals",
+}
+
+
+def _filter_lines(metrics: dict) -> list[str]:
+    """What the chemistry filter deleted, in plain language.
+
+    A model that leans on structures that cannot exist shows up here and
+    nowhere else a non-specialist would read.
+    """
+    if not metrics.get("sanity_filter"):
+        return []
+    reasons = metrics.get("filter_reasons") or {}
+    deleted = metrics.get("filtered_candidates") or 0
+    sane = metrics.get("sane_candidate_rate")
+    if not deleted:
+        return ["## Chemistry check", "",
+                "Every molecule it proposed was chemically possible. Nothing "
+                "was thrown away.", ""]
+    lines = ["## Chemistry check", "",
+             f"{_percent(sane)} of the molecules it proposed were chemically "
+             f"possible. The other {deleted:,} were deleted before scoring:",
+             ""]
+    for rule, count in sorted(reasons.items(), key=lambda kv: -kv[1]):
+        lines.append(f"- {count:,} {_FILTER_NAMES.get(rule, rule)}")
+    lines += ["",
+              "A deleted guess is a wasted one out of five, so this is worth "
+              "fixing in the model rather than in the filter.", ""]
+    return lines
 
 
 def _percent(value: float | None) -> str:

@@ -37,6 +37,16 @@ from ..eval.evaluate import evaluate
 #     everything at 0.37. Coverage still enters, as a square root, so that
 #     answering one spectrum in a thousand very well does not win either.
 #
+# Scorer v3 added one more:
+#
+#   * the formula_match factor became sane_candidate_rate where the scorer
+#     reports one. With the chemistry filter on, formula_match is 1.00 by
+#     construction — a wrong-formula candidate is deleted before it is counted
+#     — so the factor had stopped penalising anything. sane_candidate_rate is
+#     the same idea one level up: the share of what a model returned that was
+#     chemically possible at all. Models scored without the filter keep the
+#     old factor, so their rows still rank the way they did.
+#
 # Calibration is reported but deliberately not optimised: expected calibration
 # error is minimised by never being confident, and an abstention mechanism
 # tuned against it would be tuned to say nothing.
@@ -46,9 +56,12 @@ def objective_value(metrics: dict[str, float]) -> float:
         "mean_best_of_5_tanimoto_answered",
         metrics.get("mean_best_of_5_tanimoto", 0.0),
     )
-    formula = metrics.get("formula_match", 0.0)
+    if metrics.get("sanity_filter"):
+        quality = metrics.get("sane_candidate_rate", 0.0)
+    else:
+        quality = metrics.get("formula_match", 0.0)
     coverage = metrics.get("coverage", 0.0)
-    return top5 + 0.001 * formula * similarity * coverage ** 0.5
+    return top5 + 0.001 * quality * similarity * coverage ** 0.5
 
 
 @dataclass

@@ -22,12 +22,14 @@ src/nmr/
     inputs.py            ways to show a spectrum to a model   (swappable)
     outputs.py           ways to write a molecule for a model (swappable)
   chem/checkers.py       RDKit validity, formula match, proton count, Tanimoto
+  chem/sanity.py         the hard chemistry rules a candidate must satisfy
   models/base.py         the model contract
   models/baselines.py    the two reference models
   eval/evaluate.py       the fixed scorer — the only thing that grades a model
 scripts/
   download_data.py       fetch the raw datasets
   build_datasets.py      convert them and freeze the test set
+  check_sanity_ceiling.py  measure the chemistry rules on real molecules
   run_eval.py            train a model and score it
   run_agent.py           run the research loop
 ideas/inbox.md           where you write ideas, in plain language
@@ -94,13 +96,59 @@ probabilities that sum to at most 1).
 Register it in `MODELS` in `src/nmr/models/baselines.py` — or in your own
 module — and `scripts/run_eval.py --model my_model` scores it.
 
+## Chemistry sanity: what a prediction is not allowed to be
+
+Two layers, both hard-coded, both generated from the same rule table in
+`src/nmr/chem/sanity.py`.
+
+Up front, the researcher's prompt states the rules, so a model is never
+designed to produce something that will be thrown away. After prediction, the
+scorer deletes every candidate that breaks one, before anything is ranked: a
+nonsense answer costs one of the five places rather than occupying it. Each
+run reports `sane_candidate_rate`, `filtered_candidates` and `filter_reasons`,
+so a model that leans on impossible structures is visible, and the plain
+report written for Adrien says in words what was deleted and why.
+
+The rules: the exact molecular formula given with the spectrum, no radicals,
+the charge the formula carries, no element the formula does not mention, one
+molecule rather than two (a charged counter-ion is allowed), no long chain of
+identical heteroatoms, no triple bond or allene in a ring too small for it, no
+double bond at the bridgehead of a small cage (Bredt's rule), protons when the
+spectrum reports signals, and something that could produce a signal past
+6.5 ppm.
+
+A filter that removes true answers costs accuracy directly, so every rule is
+measured against the frozen test set's own true molecules:
+
+    python scripts/check_sanity_ceiling.py
+
+**99.93%** of the 38,918 real molecules pass the whole filter (the 0.07% that
+do not are organometallics and odd-valence records whose SMILES RDKit reads as
+radicals). Five rules measured at exactly 1.0000. Two were measured and left
+switched off, because real molecules break them:
+
+- `integration_mismatch` — the true molecule passes it only **61%** of the
+  time (21.6% on the NMRShiftDB2 half, which reports one line per proton
+  environment rather than one per proton). This is why the 22 December models
+  all sit near `integration_consistent` 0.62: that is the ceiling, not a
+  fault. The scorer now reports `integration_consistent_ceiling` beside it.
+- `too_few_environments` — 89.7%; real peak lists split multiplets into
+  several lines.
+
+`--no-sanity-filter` on `run_eval.py` and `run_agent.py` turns the filter off
+and scores exactly as scorer v2 did, so its effect on any model can be
+measured both ways.
+
 ## What the scorer measures
 
 `top1`, `top3`, `top5` accuracy, plus:
 
 - `valid_smiles` — can RDKit read the candidates
 - `formula_match` — do they have the given molecular formula
-- `integration_consistent` — do their proton counts fit the reported integrals
+- `sane_candidate_rate` — what share survived the chemistry filter, with
+  `filter_reasons` naming the rule that deleted the rest
+- `integration_consistent` — do their proton counts fit the reported integrals,
+  read against `integration_consistent_ceiling`
 - `mean_top1_tanimoto`, `mean_best_of_5_tanimoto` — how close a wrong answer
   came (ECFP4), so partial credit is visible
 - `ece` — calibration: are the probabilities honest
@@ -325,7 +373,8 @@ The files on your disk stay as they are.
   `integration_consistent` lets a candidate have more protons than were
   reported — but only as many more as it has exchangeable ones (on N, O or S),
   plus one for overlapping multiplets. It is bounded both ways: before scorer
-  v2, C50H102 passed on nearly every spectrum in the set.
+  v2, C50H102 passed on nearly every spectrum in the set. It is measured and
+  never filtered on: see the sanity section above for the 61% ceiling.
 - Scoring reports 2D connectivity accuracy (`top5_2d`, the first InChIKey
   block) beside the strict full-InChIKey accuracy. A 1D proton spectrum in an
   achiral solvent cannot distinguish enantiomers, and the splits are built on

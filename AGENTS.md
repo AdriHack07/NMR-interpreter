@@ -8,9 +8,34 @@ running the architecture search.
 Anything under `src/nmr/models/`, plus new input or output representations
 registered in `src/nmr/representations/`.
 
+## The chemistry your candidates must satisfy
+
+Every candidate is passed through `src/nmr/chem/sanity.py` before it is
+ranked. A candidate that breaks a rule is deleted, so it costs you one of your
+five places and nothing else: the right molecule, filtered out, scores zero.
+`nmr.chem.sanity.is_sane(smiles, spectrum)` is the same check, so filter your
+own beam with it rather than being filtered.
+
+What is enforced: the molecular formula you were given exactly, no radicals,
+the net charge the formula carries, no element the formula does not mention,
+one molecule rather than two (a charged counter-ion is fine), no long chain of
+identical heteroatoms, no triple bond or allene in a ring too small for it, no
+double bond at the bridgehead of a small cage, protons when the spectrum shows
+signals, and something that could produce a signal past 6.5 ppm.
+`sanity.rules_text()` writes the live list into your prompt, so the rules you
+are given are the rules you are judged by.
+
+What is deliberately NOT enforced, and why it matters: the integration check.
+Only 61% of the frozen test set's own true molecules pass it, because
+NMRShiftDB2 reports one line per proton environment rather than one per
+proton. `integration_consistent` is reported beside
+`integration_consistent_ceiling` for that reason. 0.62 there is a perfect
+score, not a bad one. `scripts/check_sanity_ceiling.py` measures every rule
+against real molecules; the filter as a whole passes 99.93% of them.
+
 ## How a model is scored
 
-`src/nmr/eval/evaluate.py`, scorer version 2. What ranks a model:
+`src/nmr/eval/evaluate.py`, scorer version 3. What ranks a model:
 
 - `top5_2d` — the true molecule among your five, compared on 2D connectivity
   (the first InChIKey block, which is also what the splits are built on). 1D
@@ -18,9 +43,11 @@ registered in `src/nmr/representations/`.
   number the data can support. `top5` on the full InChIKey is reported beside
   it and is not the ranking.
 - the tie-break is best-of-5 ECFP4 similarity on the spectra you answered,
-  multiplied by the share of your candidates matching the given formula and by
-  the square root of your coverage. Similarity bought by returning
-  wrong-formula look-alikes is worth nothing.
+  multiplied by `sane_candidate_rate` — the share of your candidates that
+  survived the chemistry filter — and by the square root of your coverage.
+  Similarity bought by returning impossible look-alikes is worth nothing.
+- `sane_candidate_rate`, `filtered_candidates` and `filter_reasons` say how
+  much of what you returned was impossible, and under which rule.
 - `novel_candidate_rate`, `formula_match`, `valid_smiles`, `coverage` and
   `n_spectra` are shown on the leaderboard beside the accuracy, and every
   number is also reported split by dataset source and heavy-atom count
@@ -29,9 +56,11 @@ registered in `src/nmr/representations/`.
   so returning five hundred candidates or a probability of 1.01 gains nothing.
   Calibration (`ece`, `brier`) is reported and is not part of the ranking.
 
-Scorer v1 numbers are **not comparable** with these. Every v1 run scored 0%
-top-5, so only the similarity figures are affected; `scorer_version` in the
-metrics says which scorer produced a row.
+Scorer v1 and v2 numbers are **not comparable** with these: v3 filters
+candidates before ranking them, and v1 did not even cap the list at `top_k`.
+`scorer_version` in the metrics says which scorer produced a row, and
+`--no-sanity-filter` scores exactly as v2 did, for measuring what the filter
+costs or gains a given model.
 
 Only a run scored on the whole frozen test set reaches
 `results/leaderboard.jsonl`. A run scored on a sample (`--search-sample`) or a
@@ -42,6 +71,9 @@ N rows are all NMRTrans.
 ## What you may not change
 
 - `src/nmr/eval/evaluate.py` — the scorer.
+- `src/nmr/chem/sanity.py` — the chemistry filter, and
+  `scripts/check_sanity_ceiling.py`, the evidence that it is safe. Argue for a
+  rule change in a harness run with measured numbers; do not patch it.
 - `src/nmr/data/schema.py` — the data format.
 - `splits/` and `data/processed/test_experimental.parquet` — the frozen test
   set. Never train on it, and never tune a hyperparameter against it. Use a

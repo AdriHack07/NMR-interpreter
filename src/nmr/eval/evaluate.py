@@ -1,11 +1,16 @@
 """The fixed scorer. Every model is judged by this file and nothing else.
 
-Scorer version 2. Version 1's numbers are not comparable with these: it read
-whatever a model returned without capping it at `top_k` or clipping its
-probabilities, so similarity and calibration could both be bought without
-answering better. Every run scored under v1 was 0% top-5, so nothing of value
-is lost; the similarity figures in older notebook entries are not comparable
-and `scorer_version` in the metrics says which scorer produced them.
+Scorer version 3. Versions 1 and 2 are not comparable with it: v3 passes every
+candidate through the hard chemistry filter in `src/nmr/chem/sanity.py` before
+anything is ranked, so a candidate that cannot exist is deleted rather than
+occupying one of the five places. Models scored under v2 had no such filter;
+`scorer_version` in the metrics says which scorer produced a row, and
+`--no-sanity-filter` reproduces the v2 behaviour exactly for an A/B.
+
+Version 1's numbers are not comparable with v2's either: it read whatever a
+model returned without capping it at `top_k` or clipping its probabilities, so
+similarity and calibration could both be bought without answering better.
+Every run scored under v1 was 0% top-5, so nothing of value is lost there.
 
 Metrics
   top1, top3, top5          share of spectra whose true molecule is in the
@@ -20,7 +25,20 @@ Metrics
   valid_smiles              share of returned candidates RDKit can parse
   formula_match             share of candidates with the given formula
   integration_consistent    share of candidates whose proton count agrees with
-                            the reported integration, both ways
+                            the reported integration, both ways. Read it
+                            against `integration_consistent_ceiling`, the same
+                            figure for the test set's own true molecules: on
+                            this data that ceiling is 0.61, because NMRShiftDB2
+                            reports one line per proton environment rather than
+                            per proton. A model at 0.62 is not returning
+                            nonsense, it is at the ceiling, which is why this
+                            check is measured and not filtered on.
+  sane_candidate_rate       share of the candidates a model returned that
+                            survive the chemistry filter
+  filtered_candidates       how many were deleted, and
+  filter_reasons            which rule deleted them, rule name -> count. This
+                            is the number that says whether a model leans on
+                            structures that cannot exist.
   novel_candidate_rate      share of candidates whose skeleton is not in the
                             training set (0.0 when no training set was given):
                             a retrieval model sits at 0 here, and no model can
@@ -46,10 +64,12 @@ from __future__ import annotations
 
 import json
 import time
+from collections import Counter
 from dataclasses import dataclass, asdict, field
 from pathlib import Path
 from typing import Iterable, Sequence
 
+from ..chem import sanity
 from ..chem.checkers import (
     formula_matches,
     heavy_atom_count,
@@ -66,7 +86,7 @@ from ..models.base import Candidate, normalise
 TOP_K = 5
 
 #: Bumped whenever a change to this file makes old numbers incomparable.
-SCORER_VERSION = 2
+SCORER_VERSION = 3
 
 #: How many spectra are handed to `predict_batch` at a time.
 BATCH = 256
@@ -141,12 +161,19 @@ def _bucket(n: int | None) -> str:
 
 
 def _batched_predictions(model, records: Sequence[Record], top_k: int,
-                         progress_every: int = 0):
+                         progress_every: int = 0,
+                         sanity_rules: Sequence[sanity.Rule] | None = None,
+                         removed: Counter | None = None):
     """Yield `(record, candidates)`, normalised, a batch at a time.
 
     `predict_batch` is used where a model provides one — the default on
     `BaseModel` loops over `predict`, so a model that cannot batch is
     unaffected, and one that can is no longer scored one spectrum at a time.
+
+    When `sanity_rules` is given, every candidate is passed through the hard
+    chemistry filter here, before anything is ranked or counted, and what was
+    deleted is tallied into `removed` by rule name. The filter runs after
+    `normalise`, so a model cannot buy places back by padding its list.
     """
     done = 0
     for start in range(0, len(records), BATCH):
@@ -159,7 +186,16 @@ def _batched_predictions(model, records: Sequence[Record], top_k: int,
         for record, candidates in zip(chunk, answers):
             # The cap and the clipping are the scorer's, not the model's: a
             # model that returns 500 candidates is scored on five.
-            yield record, normalise(list(candidates or ()), top_k)
+            kept = normalise(list(candidates or ()), top_k)
+            if sanity_rules is not None:
+                kept, gone = sanity.filter_candidates(
+                    kept, record.spectrum, sanity_rules)
+                if removed is not None:
+                    removed.update(gone)
+                    removed["_returned"] += len(kept) + sum(gone.values())
+            elif removed is not None:
+                removed["_returned"] += len(kept)
+            yield record, kept
             done += 1
             if progress_every and done % progress_every == 0:
                 print(f"  {done}/{len(records)} scored", flush=True)
@@ -172,13 +208,23 @@ def evaluate(
     dataset_name: str = "unnamed",
     progress_every: int = 0,
     known_skeletons: Iterable[str] | None = None,
+    sanity_filter: bool = True,
+    sanity_rules: Sequence[str] | None = None,
 ) -> Report:
     """Score a model on a list of records. The model is never told the answer.
 
     `known_skeletons` is the set of 2D skeletons the model was trained on; pass
     it to get `novel_candidate_rate`.
+
+    `sanity_filter` is the hard chemistry filter of `nmr.chem.sanity`: every
+    candidate that breaks a rule is deleted before anything is ranked. Set it
+    to False to score exactly as scorer v2 did, which is how the filter's
+    effect on a model is measured; `sanity_rules` names a different rule set
+    than the default one.
     """
     started = time.time()
+    applied = sanity.rules(sanity_rules) if sanity_filter else None
+    removed: Counter = Counter()
     known = set(known_skeletons) if known_skeletons is not None else None
 
     hits = {1: 0, 3: 0, 5: 0}
@@ -198,7 +244,7 @@ def evaluate(
     per_record: list[tuple[str, str, bool, bool, bool, float]] = []
 
     for record, candidates in _batched_predictions(
-        model, records, top_k, progress_every
+        model, records, top_k, progress_every, applied, removed
     ):
         if candidates:
             answered += 1
@@ -250,6 +296,8 @@ def evaluate(
             best,
         ))
 
+    returned = removed.pop("_returned", 0)
+    deleted = sum(removed.values())
     n = len(records) or 1
     metrics = {
         "scorer_version": SCORER_VERSION,
@@ -271,6 +319,12 @@ def evaluate(
         "mean_top1_tanimoto": sum(top1_similarity) / n,
         "mean_best_of_5_tanimoto": sum(best_similarity) / n,
         "mean_best_of_5_tanimoto_answered": _mean(answered_best),
+        "sanity_filter": bool(sanity_filter),
+        "sanity_rules": [rule.name for rule in (applied or ())],
+        "sane_candidate_rate": _share(returned - deleted, returned),
+        "filtered_candidates": deleted,
+        "filter_reasons": dict(sorted(removed.items())),
+        "integration_consistent_ceiling": _integration_ceiling(records),
         "ece": _expected_calibration_error(confidences, correct_top1),
         "brier": _mean([(c - (1.0 if k else 0.0)) ** 2
                         for c, k in zip(confidences, correct_top1)]),
@@ -284,6 +338,21 @@ def evaluate(
         runtime_seconds=round(time.time() - started, 2),
         strata=_strata(per_record),
     )
+
+
+def _integration_ceiling(records: Sequence[Record]) -> float:
+    """`integration_consistent` for the true molecules of these spectra.
+
+    The highest score any correct model could get. On the frozen test set it is
+    0.61, not 1.0, so the raw figure on its own says nothing about a model.
+    """
+    if not records:
+        return 0.0
+    passing = sum(
+        1 for r in records
+        if integration_consistent(r.smiles, r.spectrum.total_h)
+    )
+    return passing / len(records)
 
 
 def _strata(rows: Sequence[tuple[str, str, bool, bool, bool, float]]) -> dict:
