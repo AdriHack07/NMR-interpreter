@@ -1,14 +1,14 @@
 # Research loop status
 
-Written 2026-12-25T23:51:17+0100 on Adrien's machine.
+Written 2026-12-26T00:45:38+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 18 runs so far, 8 of them scored (2 rejected, 8 broken).
+- 19 runs so far, 9 of them scored (2 rejected, 8 broken).
 - Best top-5 (2D) on the frozen test set: 22.53%, by `j_bias_peak_transformer_elucidator`.
-- Niches with a scored model: 8.
+- Niches with a scored model: 9.
 - Ideas waiting: 0 of Adrien's, 0 of the researcher's own.
-- Scored on a sample only, worth confirming on the whole test set: `j_coupling_graph_generator`, `spectral_patch_selfies_transformer`, `lorentzian_multichannel_beam_elucidator`, `j_bias_peak_transformer_elucidator`, `spin_verified_crossover_elucidator`
+- Scored on a sample only, worth confirming on the whole test set: `j_coupling_graph_generator`, `spectral_patch_selfies_transformer`, `lorentzian_multichannel_beam_elucidator`, `j_bias_peak_transformer_elucidator`, `spin_verified_crossover_elucidator`, `rag_motif_seq2seq_elucidator`
 
 ## Best models
 
@@ -20,13 +20,13 @@ Written 2026-12-25T23:51:17+0100 on Adrien's machine.
 
 ## The last few runs
 
+- `rag_motif_seq2seq_elucidator`: scored in 3194s — top5_2d=0.024, score=0.0242
 - `spin_verified_crossover_elucidator`: scored in 8715s — top5_2d=0.194, score=0.1947
 - `j_bias_peak_transformer_elucidator`: scored in 3808s — top5_2d=0.225, score=0.2257
 - `lorentzian_multichannel_beam_elucidator`: scored in 4014s — top5_2d=0.182, score=0.1827
 - `no_proposal_20261222-204058`: broken in 2400s — agy did not answer within 2400s
 - `spectral_patch_selfies_transformer`: scored in 3162s — top5_2d=0.159, score=0.1594
 - `j_coupling_graph_generator`: scored in 2339s — top5_2d=0.132, score=0.1326
-- `-`: broken in 0s — no usable proposal: Command '['agy', '-p', 'You are the researcher on a project that predicts a molecule\'s structure fr
 - `-`: broken in 0s — no usable proposal: Command '['agy', '-p', 'You are the researcher on a project that predicts a molecule\'s structure fr
 
 ---
