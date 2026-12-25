@@ -2,42 +2,12 @@
   "best_model": "j_bias_peak_transformer_elucidator",
   "best_score": 0.22571,
   "best_top5_2d": 0.22525,
-  "driver": {
-    "cycles": 0,
-    "failure_streak": 0,
-    "harness_runs": 0,
-    "history": [],
-    "ideas_added": 0,
-    "last_error": null,
-    "last_kind": "",
-    "last_step_at": "",
-    "model_runs": 0,
-    "proposals_accepted": 0,
-    "quota_pauses": 0,
-    "scored_runs": 0,
-    "started": "2026-12-25T19:49:55",
-    "stop_reason": null,
-    "stopped_at": null
-  },
+  "driver": {},
   "harness_proposals_waiting_for_adrien": [],
   "ideas_waiting_from_adrien": 0,
   "ideas_waiting_from_researcher": 0,
-  "niches_filled": 7,
+  "niches_filled": 8,
   "recent": [
-    {
-      "error": "the code calls compile(), which is not allowed; the code calls compile(), which is not allowed; the code calls compile(), which is not allowed; the code calls compile(), which is not allowed; the code calls getattr(), which is not allowed; the code calls eval(), which is not allowed",
-      "model": "deepsets_fingerprint_ranker",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "neural_fingerprint"
-      ],
-      "run_id": "20261222-163523",
-      "score": null,
-      "seconds": 0.0,
-      "status": "rejected",
-      "top5_2d": null
-    },
     {
       "error": "no usable proposal: Command '['agy', '-p', 'You are the researcher on a project that predicts a molecule\\'s structure from its 1H NMR spectrum. You propose ONE experiment at a time and write the model yourself.\\n\\n## Where things stand\\n  abstain_lorentzian_retriever (lorentzian_gridxsmilesxretrieval): top1=0.000 top5=0.000 tanimoto=0.375\\n  shift_fragment_assembler (peak_setxsmilesxfragment_statistics): top1=0.000 top5=0.000 tanimoto=0.267\\n  formula_markov_generator (peak_textxsmilesxgenerative_ngram): top1=0.000 top5=0.000 tanimoto=0.012\\n\\n## Best model in each niche\\n  lorentzian_grid x s",
       "model": "-",
@@ -123,17 +93,32 @@
       "seconds": 3808.4,
       "status": "scored",
       "top5_2d": 0.22525
+    },
+    {
+      "error": null,
+      "model": "spin_verified_crossover_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261225-212600",
+      "score": 0.194689,
+      "seconds": 8714.7,
+      "status": "scored",
+      "top5_2d": 0.19425
     }
   ],
   "runs_broken": 8,
   "runs_rejected": 2,
-  "runs_scored": 7,
-  "runs_total": 17,
+  "runs_scored": 8,
+  "runs_total": 18,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
     "lorentzian_multichannel_beam_elucidator",
-    "j_bias_peak_transformer_elucidator"
+    "j_bias_peak_transformer_elucidator",
+    "spin_verified_crossover_elucidator"
   ],
-  "written_at": "2026-12-25T19:49:55+0100"
+  "written_at": "2026-12-25T23:51:17+0100"
 }

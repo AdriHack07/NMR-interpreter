@@ -1,0 +1,15 @@
+
+===== started 2026-12-25 21:26:00 =====
+run 1 of 7 (antigravity:gemini-4-neon)
+  tuning 6 hyperparameters on 4070 validation spectra
+~/Documents/NMR-interpreter/src/nmr/models/experiments/spin_verified_crossover_elucidator.py:498: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at ~/work/pytorch/pytorch/aten/src/ATen/Context.cpp:960.)
+  return torch.sparse_csr_tensor(
+    trial 0: 0.1765 {'d_model': 192, 'learning_rate': 0.0021674026359552803, 'fwd_cos_weight': 1.1403948646972073, 'fwd_emd_weight': 2.0473095986778094, 'peak_match_weight': 0.8021258791466593, 'temperature': 0.058866750948012254}
+    trial 1: 0.2098 {'d_model': 192, 'learning_rate': 0.0017478950148540648, 'fwd_cos_weight': 1.3625525342743983, 'fwd_emd_weight': 2.2577898395058087, 'peak_match_weight': 0.7476311927657526, 'temperature': 0.12483940272128453}
+    trial 2: 0.2239 {'d_model': 192, 'learning_rate': 0.0012240344785610664, 'fwd_cos_weight': 1.3993578609931443, 'fwd_emd_weight': 2.756313501899701, 'peak_match_weight': 0.9590085037727735, 'temperature': 0.13546389590564129}
+    trial 3: 0.2185 {'d_model': 160, 'learning_rate': 0.0025802528699129163, 'fwd_cos_weight': 0.75644698328204, 'fwd_emd_weight': 2.4798420426550476, 'peak_match_weight': 0.4503473011863325, 'temperature': 0.12856156957790305}
+    trial 4: 0.2412 {'d_model': 160, 'learning_rate': 0.0015555130706710442, 'fwd_cos_weight': 1.346810320490795, 'fwd_emd_weight': 2.1123006644330973, 'peak_match_weight': 0.7479037642080539, 'temperature': 0.03088102867341685}
+    trial 5: 0.2018 {'d_model': 160, 'learning_rate': 0.002197737601114095, 'fwd_cos_weight': 1.4993732706631617, 'fwd_emd_weight': 2.563640598206967, 'peak_match_weight': 0.6016555304016502, 'temperature': 0.05881642117668317}
+  best on validation: 0.2412 (optuna)
+  scoring on 4000 of the 38918 frozen test spectra
+  spin_verified_crossover_elucidator: scored in 8717s
