@@ -75,8 +75,16 @@ def faults(
     entries: Sequence[Entry],
     pending_ideas: Sequence[str] = (),
     window: int = DEFAULT_WINDOW,
+    harness_asks: Sequence[tuple[str, str]] = (),
 ) -> list[Fault]:
-    """The faults visible in the last `window` runs, most frequent first."""
+    """The faults visible in the last `window` runs, most frequent first.
+
+    `harness_asks` are changes to the machinery that Adrien has asked for and
+    nobody has built yet, as (title, body) pairs from `ideas/harness-inbox.md`.
+    They come out first, ahead of anything the notebook shows, because a
+    proposal has to cite a fault by id and an ask he wrote is the one reason
+    that does not have to be argued from the runs.
+    """
     recent = list(entries)[-window:]
     found: list[Fault] = []
 
@@ -153,6 +161,11 @@ def faults(
         )
 
     found.sort(key=lambda fault: -fault.count)
+    asked = [
+        Fault(kind="asked for and not built yet", detail=f"{title} — {body}"[:600])
+        for title, body in harness_asks
+    ]
+    found = asked + found
     for index, fault in enumerate(found, start=1):
         fault.fault_id = f"F{index}"
     return found
@@ -166,14 +179,22 @@ def digest(
     entries: Sequence[Entry],
     pending_ideas: Sequence[str] = (),
     window: int = DEFAULT_WINDOW,
+    harness_asks: Sequence[tuple[str, str]] = (),
 ) -> tuple[str, list[Fault]]:
     """The text a researcher is shown about the harness, and the faults in it."""
     recent = list(entries)[-window:]
     if not recent:
+        asked = faults([], window=window, harness_asks=harness_asks)
+        if not asked:
+            return (
+                "The notebook is empty: no run has been recorded yet, so there "
+                "is no evidence to work from.",
+                [],
+            )
         return (
-            "The notebook is empty: no run has been recorded yet, so there is "
-            "no evidence to work from.",
-            [],
+            "The notebook is empty, but there are changes asked for:\n"
+            + "\n".join(f"  {fault.line()}" for fault in asked),
+            asked,
         )
 
     tally = counts(recent)
@@ -197,7 +218,8 @@ def digest(
     lines.append(f"Best score in this window: {best:.4f} (top-5 + 0.001 x similarity).")
     lines.append("")
 
-    found = faults(recent, pending_ideas, window=window)
+    found = faults(recent, pending_ideas, window=window,
+                   harness_asks=harness_asks)
     if found:
         lines.append("## Faults in the machinery, most frequent first")
         lines += [f"  {fault.line()}" for fault in found]

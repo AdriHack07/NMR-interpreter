@@ -109,6 +109,10 @@ Three hard rules, and a proposal that breaks one is thrown away:
   1. Every change must be tied to something in the fault list below, by its id
      (F1, F2, ...). "The prompt could be clearer" is not a reason. "F2 shows
      four runs rejected for importing os, which the prompt never listed" is.
+     A fault marked "asked for and not built yet" is a change Adrien has asked
+     for. Those come first in the list, they need no further argument, and they
+     ask you to add something rather than to fix something. Take the first one
+     you can build inside the files you are allowed to touch.
   2. You may not touch the scorer, the chemistry checkers, the data format, the
      frozen test set, its manifest, or the notebook and leaderboard records.
      You may not weaken the check that keeps generated code away from the test
@@ -332,6 +336,9 @@ class HarnessPaths:
     proposals: Path
     log: Path
     inbox: Path
+    #: Changes to the machinery that Adrien has asked for. A harness run shows
+    #: them first; a model run never reads this file.
+    harness_inbox: Path | None = None
 
 
 def default_harness_paths(root: Path) -> HarnessPaths:
@@ -340,6 +347,7 @@ def default_harness_paths(root: Path) -> HarnessPaths:
         proposals=root / "harness/proposals",
         log=root / "results/harness_log.jsonl",
         inbox=root / "ideas/inbox.md",
+        harness_inbox=root / "ideas/harness-inbox.md",
     )
 
 
@@ -363,11 +371,18 @@ class HarnessRun:
     def digest(self) -> tuple[str, list[history.Fault]]:
         entries = Notebook(self.paths.notebook).entries()
         pending: list[str] = []
-        if self.paths.inbox.exists():
-            from .inbox import Inbox
+        asks: list[tuple[str, str]] = []
+        from .inbox import Inbox
 
+        if self.paths.inbox.exists():
             pending = [idea.title for idea in Inbox(self.paths.inbox).pending()]
-        return history.digest(entries, pending, window=self.window)
+        if self.paths.harness_inbox and self.paths.harness_inbox.exists():
+            asks = [
+                (idea.title, " ".join(idea.body.split()))
+                for idea in Inbox(self.paths.harness_inbox).pending()
+            ]
+        return history.digest(entries, pending, window=self.window,
+                              harness_asks=asks)
 
     def propose(self) -> tuple[HarnessProposal | None, Review]:
         digest_text, faults = self.digest()

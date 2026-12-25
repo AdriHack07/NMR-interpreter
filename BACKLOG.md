@@ -1,11 +1,15 @@
 # Backlog
 
-Everything agreed but not yet done, newest decisions first. Two kinds of item:
+Everything agreed but not yet done, newest decisions first. Three kinds of
+item:
 
-- **Idea** — plain language, already in `ideas/inbox.md`, so the research loop
-  picks it up on its own. Nothing for a person to do.
-- **Harness** — machinery that has to be built or a command someone has to run
-  before the loop can try the thing.
+- **Idea** — plain language, in `ideas/inbox.md`, picked up by a model run.
+- **Harness ask** — a change to the machinery, in `ideas/harness-inbox.md`,
+  picked up by a harness run (`--harness-run`). A model run never sees that
+  file, so an ask can't be mistaken for a model to build.
+- **Person** — something only Adrien can do or decide.
+
+Everything below is now queued for Gemini except the last table.
 
 Status as of 2026-12-25: 17 runs, 7 scored, best top-5 22.5% (2D) by
 `j_bias_peak_transformer_elucidator`, on a 4,000-spectrum sample of the frozen
@@ -16,11 +20,13 @@ test set.
 | | |
 |---|---|
 | Kind | Harness |
-| Status | In progress in the thread "Add chemistry sanity checks to predictions" |
+| Status | **Done**, merged 2026-12-25 as PR 8 |
 
-Hard-coded chemistry rules that throw out impossible molecules before they are
-scored, so a model never spends one of its five guesses on something no chemist
-would accept. Being built elsewhere — do not start a second copy of it here.
+`src/nmr/chem/sanity.py`: hard chemistry rules that delete impossible
+candidates before they are ranked, so a model never spends one of its five
+places on something no chemist would accept. 99.93% of real molecules pass it.
+It is `PROTECTED`, and `sanity.rules_text()` writes the live rules into the
+researcher's prompt. Scorer v3 numbers are not comparable with v2.
 
 ## Model combinations, three ways
 
@@ -28,46 +34,50 @@ would accept. Being built elsewhere — do not start a second copy of it here.
 
 | | |
 |---|---|
-| Kind | Harness, blocked |
-| Status | Blocked on saved predictions (below) |
+| Kind | Harness ask |
+| Status | Queued in `ideas/harness-inbox.md`, second — it says plainly not to start before the guesses are saved |
 
 Four models now score above zero on different representations. If three of them
 independently put the same molecule in their five, that molecule is probably
-right. **Checked 2026-12-25: this cannot be done yet.** `nmr.eval.evaluate`
-counts hits as it goes and keeps only the totals; no per-spectrum prediction is
-written anywhere. Prerequisite:
+right. **Checked 2026-12-25, still true of scorer v3: this cannot be done yet.**
+`nmr.eval.evaluate` counts hits as it goes and keeps only the totals; no
+per-spectrum prediction is written anywhere. So the first harness ask is:
 
-- **Save each model's top five per spectrum** (`Harness`, not started). An
-  optional predictions file written beside the report, one line per spectrum
-  with the five SMILES and their probabilities. It must not change any metric.
-  Then each of the four scoring models is re-run once with it on
-  (~40–65 min each on the 4,000 sample) and the pooling can be built and tested
-  offline, with no model re-training at all.
+- **Save each model's five guesses, one line per spectrum** — queued first in
+  `ideas/harness-inbox.md`. The scorer is `PROTECTED`, so the ask tells the
+  researcher to do it in the loop instead, which may run the model itself.
+  Re-running the model over the scored spectra costs a few minutes against a
+  run of several hours and leaves every leaderboard number untouched.
+
+Meanwhile the version that *can* be built as a single model today — one model
+that reads the spectrum two or three ways at once and pools its own lists — is
+queued as an ordinary idea.
 
 ### 2. Swap parts between models, and one shared spectrum simulator as judge
 
 | | |
 |---|---|
-| Kind | Harness |
-| Status | Not started; the model-level trial is queued as an idea |
+| Kind | Idea |
+| Status | Queued: "Grow a spectrum simulator the whole project can use as a judge" |
 
 The long version is a reranking module any model can call: predict the spectrum
 back from a candidate structure and keep the candidates whose predicted
-spectrum matches what was measured. Before building that as shared machinery,
-the loop will try it inside a single model ("check a guess by predicting its
-spectrum back", in the inbox).
+spectrum matches what was measured. The idea is written so the researcher
+builds the simulator inside a model first but as a part in its own right — a
+thing that takes a molecule and returns a spectrum — so it can be lifted out
+afterwards and handed to every other model.
 
 ### 3. A run type that cross-breeds the top two models
 
 | | |
 |---|---|
-| Kind | Harness |
-| Status | Not started |
+| Kind | Harness ask |
+| Status | Queued in `ideas/harness-inbox.md`, third |
 
 A third run type beside a model run and a harness run: hand the researcher the
 code and scores of the two best models and ask for one model that keeps what
-worked in both. For now the same thing is queued as an ordinary idea, which
-costs nothing to try.
+worked in both. The one-off version of the same thing is also queued as an
+ordinary idea, which costs nothing to try before the run type exists.
 
 ## New ideas, all queued in the inbox
 
@@ -80,8 +90,10 @@ costs nothing to try.
 | Combine what the two best models do | Different representations, similar scores: they are probably right about different molecules. |
 | Say how sure it is, per guess | Five guesses are only useful to a chemist with trustworthy probabilities on them. |
 | Learn from its own confident answers | Plenty of unlabelled real spectra exist; the frozen test set stays untouched. |
+| One model that reads the spectrum several ways at once and pools the answers | The buildable half of pooling, while the guesses are not saved yet. |
+| Grow a spectrum simulator the project can use as a judge | Meant to be lifted out of the model and shared. |
 
-## Other harness work
+## Only Adrien can do these
 
 | Item | Status |
 |---|---|
