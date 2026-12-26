@@ -85,3 +85,58 @@ run 7 of 7 (antigravity:gemini-4-neon)
   best on validation: 0.4166 (optuna)
   scoring on 4000 of the 38918 frozen test spectra
   spin_ot_gw_gnn_elucidator: scored in 8545s
+  status pushed to research-status (4e7fd212)
+
+7 of 7 runs produced a score
+  spin_verified_crossover_elucidator: top5=0.1462 tanimoto=0.435 (sample of 4000; confirm with --confirm spin_verified_crossover_elucidator)
+  rag_motif_seq2seq_elucidator: top5=0.0215 tanimoto=0.194 (sample of 4000; confirm with --confirm rag_motif_seq2seq_elucidator)
+  gnn_forward_peak_transformer_elucidator: top5=0.1995 tanimoto=0.490 (sample of 4000; confirm with --confirm gnn_forward_peak_transformer_elucidator)
+  dual_view_gnn_clip_peak_elucidator: top5=0.2243 tanimoto=0.514 (sample of 4000; confirm with --confirm dual_view_gnn_clip_peak_elucidator)
+  colbert_coadapt_gnn_peak_elucidator: top5=0.2253 tanimoto=0.523 (sample of 4000; confirm with --confirm colbert_coadapt_gnn_peak_elucidator)
+  symgroup_colbert_cal_gnn_elucidator: top5=0.2522 tanimoto=0.537 (sample of 4000; confirm with --confirm symgroup_colbert_cal_gnn_elucidator)
+  spin_ot_gw_gnn_elucidator: top5=0.2220 tanimoto=0.507 (sample of 4000; confirm with --confirm spin_ot_gw_gnn_elucidator)
+
+===== started 2026-12-26 14:07:18 =====
+run 1 of 6 (antigravity:gemini-4-neon)
+  tuning 5 hyperparameters on 4070 validation spectra
+~/Documents/NMR-interpreter/src/nmr/models/experiments/grid_residual_selfies_search.py:477: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at ~/work/pytorch/pytorch/aten/src/ATen/Context.cpp:960.)
+  return torch.sparse_csr_tensor(
+[33m[W 2026-12-26 15:17:29,530][0m Trial 0 failed with parameters: {'learning_rate': 0.003005164818036659, 'gnn_clip_weight': 1.5079109614165567, 'band_colbert_weight': 0.9322107008573152, 'fwd_emd_weight': 2.7083481378959657, 'unit_match_weight': 0.6889238394711237} because of the following error: ValueError('too many values to unpack (expected 5)').[0m
+Traceback (most recent call last):
+  File "~/Documents/NMR-interpreter/.venv/lib/python3.12/site-packages/optuna/study/_optimize.py", line 210, in _run_trial
+    value_or_values = func(trial)
+                      ^^^^^^^^^^^
+  File "~/Documents/NMR-interpreter/src/nmr/agent/tuning.py", line 133, in objective
+    value = score(params)
+            ^^^^^^^^^^^^^
+  File "~/Documents/NMR-interpreter/src/nmr/agent/tuning.py", line 112, in score
+    return objective_value(evaluate(model, sample, dataset_name="val").metrics)
+                           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/NMR-interpreter/src/nmr/eval/evaluate.py", line 200, in evaluate
+    for record, candidates in _batched_predictions(
+                              ^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/NMR-interpreter/src/nmr/eval/evaluate.py", line 156, in _batched_predictions
+    answers = batch([r.spectrum for r in chunk], top_k=top_k)
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/NMR-interpreter/src/nmr/models/experiments/grid_residual_selfies_search.py", line 3671, in predict_batch
+    self._elucidate_one(
+  File "~/Documents/NMR-interpreter/src/nmr/models/experiments/grid_residual_selfies_search.py", line 4140, in _elucidate_one
+    for fm in _flip_linkers(m3, target_ftup, max_out=2):
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "~/Documents/NMR-interpreter/src/nmr/models/experiments/grid_residual_selfies_search.py", line 2053, in _flip_linkers
+    a1, c2, _o3, x4, a5 = match
+    ^^^^^^^^^^^^^^^^^^^
+ValueError: too many values to unpack (expected 5)
+[33m[W 2026-12-26 15:17:30,963][0m Trial 0 failed with value None.[0m
+  the model failed while running:
+Traceback (most recent call last):
+  File "~/Documents/NMR-interpreter/src/nmr/agent/loop.py", line 262, in run_once
+    result = tune(
+             ^^^^^
+  File "~/Documents/NMR-interpreter/src/nmr/agent/tuning.py", line 141, in tune
+    study.optimize(objective, n_trials=trials)
+  File "~/Documents/NMR-interpreter/.venv/lib/python3.12/site-packages/optuna/study/study.py", line 503, in optimize
+    _optimize(
+ValueError: too many values to unpack (expected 5)
+
+  grid_residual_selfies_search: broken in 4213s

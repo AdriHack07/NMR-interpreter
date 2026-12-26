@@ -1,10 +1,10 @@
 # Research loop status
 
-Written 2026-12-26T10:17:45+0100 on Adrien's machine.
+Written 2026-12-26T15:17:32+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 24 runs so far, 14 of them scored (2 rejected, 8 broken).
+- 25 runs so far, 14 of them scored (2 rejected, 9 broken).
 - Best top-5 (2D) on the frozen test set: 34.08%, by `symgroup_colbert_cal_gnn_elucidator`.
 - Niches with a scored model: 9.
 - Ideas waiting: 0 of Adrien's, 0 of the researcher's own.
@@ -20,6 +20,9 @@ Written 2026-12-26T10:17:45+0100 on Adrien's machine.
 
 ## The last few runs
 
+- `grid_residual_selfies_search`: broken in 4212s — Traceback (most recent call last):
+  File "~/Documents/NMR-interpreter/src/nmr/agent/loop.py", line 262, in run_once
+   
 - `spin_ot_gw_gnn_elucidator`: scored in 8543s — top5_2d=0.297, score=0.2978
 - `symgroup_colbert_cal_gnn_elucidator`: scored in 8019s — top5_2d=0.341, score=0.3413
 - `colbert_coadapt_gnn_peak_elucidator`: scored in 6708s — top5_2d=0.312, score=0.3128
@@ -27,7 +30,6 @@ Written 2026-12-26T10:17:45+0100 on Adrien's machine.
 - `gnn_forward_peak_transformer_elucidator`: scored in 4931s — top5_2d=0.269, score=0.2692
 - `rag_motif_seq2seq_elucidator`: scored in 3194s — top5_2d=0.024, score=0.0242
 - `spin_verified_crossover_elucidator`: scored in 8715s — top5_2d=0.194, score=0.1947
-- `j_bias_peak_transformer_elucidator`: scored in 3808s — top5_2d=0.225, score=0.2257
 
 ---
 

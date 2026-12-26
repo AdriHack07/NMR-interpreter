@@ -10,20 +10,6 @@
   "recent": [
     {
       "error": null,
-      "model": "j_bias_peak_transformer_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "transformer"
-      ],
-      "run_id": "20261222-222753",
-      "score": 0.22571,
-      "seconds": 3808.4,
-      "status": "scored",
-      "top5_2d": 0.22525
-    },
-    {
-      "error": null,
       "model": "spin_verified_crossover_elucidator",
       "niche": [
         "peak_set",
@@ -119,12 +105,26 @@
       "seconds": 8543.1,
       "status": "scored",
       "top5_2d": 0.29725
+    },
+    {
+      "error": "Traceback (most recent call last):\n  File \"~/Documents/NMR-interpreter/src/nmr/agent/loop.py\", line 262, in run_once\n    result = tune(\n             ^^^^^\n  File \"~/Documents/NMR-interpreter/src/nmr/agent/tuning.py\", line 141, in tune\n    study.optimize(objective, n_trials=trials)\n  File \"~/Documents/NMR-interpreter/.venv/lib/python3.12/site-packages/optuna/study/study.py\", line 503, in optimize\n    _optimize(\nValueError: too many values to unpack (expected 5)\n",
+      "model": "grid_residual_selfies_search",
+      "niche": [
+        "binned_grid",
+        "selfies",
+        "search"
+      ],
+      "run_id": "20261226-140721",
+      "score": null,
+      "seconds": 4212.1,
+      "status": "broken",
+      "top5_2d": null
     }
   ],
-  "runs_broken": 8,
+  "runs_broken": 9,
   "runs_rejected": 2,
   "runs_scored": 14,
-  "runs_total": 24,
+  "runs_total": 25,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -138,5 +138,5 @@
     "symgroup_colbert_cal_gnn_elucidator",
     "spin_ot_gw_gnn_elucidator"
   ],
-  "written_at": "2026-12-26T10:17:45+0100"
+  "written_at": "2026-12-26T15:17:32+0100"
 }
