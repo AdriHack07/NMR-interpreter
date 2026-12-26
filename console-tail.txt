@@ -25,3 +25,15 @@ run 2 of 7 (antigravity:gemini-4-neon)
   best on validation: 0.0088 (optuna)
   scoring on 4000 of the 38918 frozen test spectra
   rag_motif_seq2seq_elucidator: scored in 3197s
+  status pushed to research-status (f25d7939)
+run 3 of 7 (antigravity:gemini-4-neon)
+  tuning 6 hyperparameters on 4070 validation spectra
+    trial 0: 0.3573 {'d_model': 192, 'learning_rate': 0.002304269725451422, 'fwd_cos_weight': 1.0403948646972072, 'fwd_emd_weight': 2.0049441187439188, 'peak_match_weight': 0.7198311734933264, 'gnn_clip_weight': 0.39067296619448083}
+    trial 1: 0.3286 {'d_model': 192, 'learning_rate': 0.0019221707076189198, 'fwd_cos_weight': 1.2625525342743982, 'fwd_emd_weight': 2.2049003475305184, 'peak_match_weight': 0.669228964711056, 'gnn_clip_weight': 0.6590781510609635}
+    trial 2: 0.3319 {'d_model': 192, 'learning_rate': 0.0014235964095648311, 'fwd_cos_weight': 1.2993578609931442, 'fwd_emd_weight': 2.678497826804716, 'peak_match_weight': 0.8655078963604323, 'gnn_clip_weight': 0.6882400882280202}
+    trial 3: 0.3966 {'d_model': 160, 'learning_rate': 0.0026690403341798155, 'fwd_cos_weight': 0.65644698328204, 'fwd_emd_weight': 2.4158499405222953, 'peak_match_weight': 0.39317963681588014, 'gnn_clip_weight': 0.6695679043772711}
+    trial 4: 0.3293 {'d_model': 160, 'learning_rate': 0.0017422453154920944, 'fwd_cos_weight': 1.246810320490795, 'fwd_emd_weight': 2.0666856312114423, 'peak_match_weight': 0.6694820667646215, 'gnn_clip_weight': 0.16033439023999532}
+    trial 5: 0.3626 {'d_model': 160, 'learning_rate': 0.0023314219325225954, 'fwd_cos_weight': 1.3993732706631616, 'fwd_emd_weight': 2.4954585682966184, 'peak_match_weight': 0.5336801353729609, 'gnn_clip_weight': 0.3903675745896378}
+  best on validation: 0.3966 (optuna)
+  scoring on 4000 of the 38918 frozen test spectra
+  gnn_forward_peak_transformer_elucidator: scored in 4932s
