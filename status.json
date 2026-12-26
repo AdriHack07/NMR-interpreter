@@ -10,20 +10,6 @@
   "recent": [
     {
       "error": null,
-      "model": "spin_verified_crossover_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261225-212600",
-      "score": 0.194689,
-      "seconds": 8714.7,
-      "status": "scored",
-      "top5_2d": 0.19425
-    },
-    {
-      "error": null,
       "model": "rag_motif_seq2seq_elucidator",
       "niche": [
         "peak_text",
@@ -119,12 +105,22 @@
       "seconds": 4212.1,
       "status": "broken",
       "top5_2d": null
+    },
+    {
+      "error": "agy did not answer within 2400s",
+      "model": "no_proposal_20261226-151822",
+      "niche": [],
+      "run_id": "20261226-151822",
+      "score": null,
+      "seconds": 2400.1,
+      "status": "broken",
+      "top5_2d": null
     }
   ],
-  "runs_broken": 9,
+  "runs_broken": 10,
   "runs_rejected": 2,
   "runs_scored": 14,
-  "runs_total": 25,
+  "runs_total": 26,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -138,5 +134,5 @@
     "symgroup_colbert_cal_gnn_elucidator",
     "spin_ot_gw_gnn_elucidator"
   ],
-  "written_at": "2026-12-26T15:17:32+0100"
+  "written_at": "2026-12-26T15:58:24+0100"
 }

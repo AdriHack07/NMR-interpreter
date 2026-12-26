@@ -140,3 +140,7 @@ Traceback (most recent call last):
 ValueError: too many values to unpack (expected 5)
 
   grid_residual_selfies_search: broken in 4213s
+  status pushed to research-status (938c1a86)
+run 2 of 6 (antigravity:gemini-4-neon)
+  no usable proposal: agy did not answer within 2400s
+  no_proposal_20261226-151822: broken in 2401s
