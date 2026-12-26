@@ -19,6 +19,67 @@ One per `##` heading, same as `ideas/inbox.md`.
 
 ---
 
+## [ ] Make a run refuse to score with the wrong scorer, and say which one it used
+
+Every one of the 14 scored runs in the notebook, the newest included, reports
+`scorer_version: 2`. The chemistry sanity filter that was added as scorer
+version 3 has therefore never once been active: no run reports
+`sane_candidate_rate`, `filtered_candidates` or `filter_reasons`, and none of
+the numbers on the leaderboard were produced with impossible molecules removed.
+The cause is mundane — the machine running the loop was on older code than the
+scorer — but nothing in the harness noticed or said so, and it cost a whole
+night of runs whose numbers cannot be compared with anything scored later.
+
+Build the check:
+
+- a run states the scorer version it is about to use before it starts tuning,
+  in the console line and in the status file, not only afterwards in the
+  notebook;
+- a run whose scorer version is lower than the one the checked-out code
+  declares (`SCORER_VERSION` in `src/nmr/eval/evaluate.py`) stops with a plain
+  message saying the working copy is stale, instead of spending hours producing
+  a number that cannot be compared;
+- the leaderboard refuses to rank two entries scored by different versions
+  against each other, rather than mixing them silently.
+
+`src/nmr/eval/` is PROTECTED, so do not patch the scorer: read
+`SCORER_VERSION` from it and do the work in the loop and the notebook. Say in
+the explanation what the check does when the versions match, so the normal path
+is not made slower or louder.
+
+## [ ] Work out why 10 of the 24 runs produced nothing, and salvage the one fault that is left
+
+Ten runs in the notebook never scored: two rejected, eight broken. Read them
+yourself and confirm or correct this reading before proposing anything —
+
+- the two rejected (`j_coupling_gnn`, `deepsets_fingerprint_ranker`, both 22
+  December) were killed by the old guardrail, which banned any call *named*
+  `compile` or `getattr`, so `torch.compile()` and ordinary attribute lookups
+  looked like attacks. That rule was narrowed the same evening;
+- seven of the eight broken runs are from a 61-minute window on 22 December and
+  all say the same thing: the researcher command did not finish. That was the
+  600-second researcher timeout, now 2400;
+- one broken run is not extinct: `no_proposal_20261222-204058` says "agy did
+  not answer within 2400s". Runs since then take 3,200–8,500 seconds each, so a
+  silent 40-minute researcher stall is the one failure mode still live, and it
+  currently burns 40 minutes and leaves nothing at all behind.
+
+What to build is the last one: a researcher call that stalls should not cost
+the whole run. Options worth weighing in the explanation — streaming the
+researcher's output so a stall is visible while it happens rather than at the
+timeout; retrying once with a shorter, smaller prompt before giving up;
+keeping whatever partial answer came back so the notebook records something
+usable instead of `no_proposal_`. Pick one and say why the other two are worse.
+
+Second, smaller: nine of those ten failures were faults the harness could have
+caught before spending the time. Say in the proposal whether a cheap check
+exists that would have caught them — for instance running the guardrail against
+the researcher's answer before anything is imported or tuned, and reporting the
+exact rule and line back to the researcher for one retry, instead of throwing
+the whole proposal away.
+
+---
+
 ## [ ] Save each model's five guesses, one line per spectrum
 
 Right now a scored run leaves behind its totals and nothing else: how often it

@@ -10,6 +10,52 @@ turns it into a model.
 
 ---
 
+## [ ] Go after the big molecules — that is where nearly all the misses are
+
+The 26 December runs are the first with enough accuracy to see where the
+failures sit, and they are not spread evenly. On the 4,000-spectrum sample, for
+the best model so far (34.1% right in its five, ignoring stereochemistry):
+
+- 10 heavy atoms or fewer (359 spectra): 56.8% right in the five, 38.2% right
+  first time.
+- 11 to 15 (748): 44.5%.
+- 16 to 20 (911): 39.4%.
+- more than 20 (1,982): 23.6% in the five, 12.0% first time.
+
+Half the test set is in that last group, and every one of the five best models
+collapses the same way on it, by roughly the same amount. So two thirds of all
+the remaining misses are big molecules, and the thing the models are good at —
+small ones — is nearly used up.
+
+Try a model built for the big ones specifically. Ideas worth trying inside it:
+build the molecule in pieces rather than in one pass, so the number of choices
+does not explode with size; let it spend more of its five guesses on the
+crowded aliphatic region, where big molecules put most of their protons; or
+have it decide the skeleton's size and ring count first and only then fill in
+atoms. A model that scores worse overall but better above 20 heavy atoms is a
+win, so report the split, not only the total.
+
+## [ ] A model that works from proton environments alone, not from integrations
+
+The gap between the two halves of the test set is now wide and still widening:
+the best model gets 47.0% of the simulated NMRTrans spectra right in its five,
+against 18.5% of the real NMRShiftDB2 ones. Three runs ago the gap was 21
+points, now it is 28 — the models are getting better at the clean half and
+barely moving on the real half.
+
+There is a concrete reason behind part of it. NMRShiftDB2 reports one line per
+proton *environment*, not one per proton, so it carries no usable integration
+and often no J values, while NMRTrans carries both. Every scoring model so far
+leans on exactly those two things. On the real half they are leaning on
+something that is not there.
+
+Try a model whose only input is the list of distinct shifts, with no
+integration and no coupling constants at all, trained on the clean data with
+those fields thrown away. It should score clearly worse on NMRTrans than the
+current models and clearly better on NMRShiftDB2; if it does, that difference
+is the size of the prize, and it can be combined with a richer model
+afterwards.
+
 ## [x] Tell the model which protons are neighbours, not just where they are
 
 _Tried: j_coupling_graph_generator, the first model ever to get above zero — the right molecule was in its five guesses 13.2% of the time (ignoring stereochemistry)._
