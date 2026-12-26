@@ -1,25 +1,26 @@
 # Research loop status
 
-Written 2026-12-26T03:48:05+0100 on Adrien's machine.
+Written 2026-12-26T05:39:58+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 21 runs so far, 11 of them scored (2 rejected, 8 broken).
-- Best top-5 (2D) on the frozen test set: 30.33%, by `dual_view_gnn_clip_peak_elucidator`.
+- 22 runs so far, 12 of them scored (2 rejected, 8 broken).
+- Best top-5 (2D) on the frozen test set: 31.23%, by `colbert_coadapt_gnn_peak_elucidator`.
 - Niches with a scored model: 9.
 - Ideas waiting: 0 of Adrien's, 0 of the researcher's own.
 - Scored on a sample only, worth confirming on the whole test set: `j_coupling_graph_generator`, `spectral_patch_selfies_transformer`, `lorentzian_multichannel_beam_elucidator`, `j_bias_peak_transformer_elucidator`, `spin_verified_crossover_elucidator`, `rag_motif_seq2seq_elucidator`
 
 ## Best models
 
+- `colbert_coadapt_gnn_peak_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.312 top5=0.225 tanimoto=0.523 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `dual_view_gnn_clip_peak_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.303 top5=0.224 tanimoto=0.514 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `gnn_forward_peak_transformer_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.269 top5=0.200 tanimoto=0.490 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `j_bias_peak_transformer_elucidator` (peak_setxsmilesxtransformer): top5_2d=0.225 top5=0.166 tanimoto=0.455 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `spin_verified_crossover_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.194 top5=0.146 tanimoto=0.435 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
-- `lorentzian_multichannel_beam_elucidator` (lorentzian_gridxsmilesxhybrid): top5_2d=0.182 top5=0.138 tanimoto=0.409 formula=1.00 valid=1.00 novel=1.00 coverage=0.97 n=4000 (sample, not confirmed)
 
 ## The last few runs
 
+- `colbert_coadapt_gnn_peak_elucidator`: scored in 6708s — top5_2d=0.312, score=0.3128
 - `dual_view_gnn_clip_peak_elucidator`: scored in 5921s — top5_2d=0.303, score=0.3038
 - `gnn_forward_peak_transformer_elucidator`: scored in 4931s — top5_2d=0.269, score=0.2692
 - `rag_motif_seq2seq_elucidator`: scored in 3194s — top5_2d=0.024, score=0.0242
@@ -27,7 +28,6 @@ Written 2026-12-26T03:48:05+0100 on Adrien's machine.
 - `j_bias_peak_transformer_elucidator`: scored in 3808s — top5_2d=0.225, score=0.2257
 - `lorentzian_multichannel_beam_elucidator`: scored in 4014s — top5_2d=0.182, score=0.1827
 - `no_proposal_20261222-204058`: broken in 2400s — agy did not answer within 2400s
-- `spectral_patch_selfies_transformer`: scored in 3162s — top5_2d=0.159, score=0.1594
 
 ---
 

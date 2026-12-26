@@ -1,27 +1,13 @@
 {
-  "best_model": "dual_view_gnn_clip_peak_elucidator",
-  "best_score": 0.30377,
-  "best_top5_2d": 0.30325,
+  "best_model": "colbert_coadapt_gnn_peak_elucidator",
+  "best_score": 0.312779,
+  "best_top5_2d": 0.31225,
   "driver": {},
   "harness_proposals_waiting_for_adrien": [],
   "ideas_waiting_from_adrien": 0,
   "ideas_waiting_from_researcher": 0,
   "niches_filled": 9,
   "recent": [
-    {
-      "error": null,
-      "model": "spectral_patch_selfies_transformer",
-      "niche": [
-        "binned_grid",
-        "selfies",
-        "transformer"
-      ],
-      "run_id": "20261222-194815",
-      "score": 0.159402,
-      "seconds": 3162.4,
-      "status": "scored",
-      "top5_2d": 0.159
-    },
     {
       "error": "agy did not answer within 2400s",
       "model": "no_proposal_20261222-204058",
@@ -115,12 +101,26 @@
       "seconds": 5920.9,
       "status": "scored",
       "top5_2d": 0.30325
+    },
+    {
+      "error": null,
+      "model": "colbert_coadapt_gnn_peak_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261226-034808",
+      "score": 0.312779,
+      "seconds": 6708.1,
+      "status": "scored",
+      "top5_2d": 0.31225
     }
   ],
   "runs_broken": 8,
   "runs_rejected": 2,
-  "runs_scored": 11,
-  "runs_total": 21,
+  "runs_scored": 12,
+  "runs_total": 22,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -129,7 +129,8 @@
     "spin_verified_crossover_elucidator",
     "rag_motif_seq2seq_elucidator",
     "gnn_forward_peak_transformer_elucidator",
-    "dual_view_gnn_clip_peak_elucidator"
+    "dual_view_gnn_clip_peak_elucidator",
+    "colbert_coadapt_gnn_peak_elucidator"
   ],
-  "written_at": "2026-12-26T03:48:05+0100"
+  "written_at": "2026-12-26T05:39:58+0100"
 }
