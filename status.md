@@ -1,10 +1,10 @@
 # Research loop status
 
-Written 2026-12-26T21:32:28+0100 on Adrien's machine.
+Written 2026-12-27T00:37:36+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 28 runs so far, 16 of them scored (2 rejected, 10 broken).
+- 29 runs so far, 17 of them scored (2 rejected, 10 broken).
 - Best top-5 (2D) on the frozen test set: 36.25%, by `hammett_falsify_ctx_gnn_elucidator`.
 - Niches with a scored model: 9.
 - Ideas waiting: 0 of Adrien's, 0 of the researcher's own.
@@ -13,13 +13,14 @@ Written 2026-12-26T21:32:28+0100 on Adrien's machine.
 ## Best models
 
 - `hammett_falsify_ctx_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.362 top5=0.269 tanimoto=0.550 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
+- `shoolery_chamfer_spin_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.342 top5=0.252 tanimoto=0.542 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `symgroup_colbert_cal_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.341 top5=0.252 tanimoto=0.537 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `ot_spin_cal_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.327 top5=0.242 tanimoto=0.526 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `colbert_coadapt_gnn_peak_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.312 top5=0.225 tanimoto=0.523 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
-- `dual_view_gnn_clip_peak_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.303 top5=0.224 tanimoto=0.514 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 
 ## The last few runs
 
+- `shoolery_chamfer_spin_gnn_elucidator`: scored in 11051s — top5_2d=0.342, score=0.3428
 - `hammett_falsify_ctx_gnn_elucidator`: scored in 9997s — top5_2d=0.362, score=0.3631
 - `ot_spin_cal_gnn_elucidator`: scored in 9935s — top5_2d=0.327, score=0.3270
 - `no_proposal_20261226-151822`: broken in 2400s — agy did not answer within 2400s
@@ -29,7 +30,6 @@ Written 2026-12-26T21:32:28+0100 on Adrien's machine.
 - `spin_ot_gw_gnn_elucidator`: scored in 8543s — top5_2d=0.297, score=0.2978
 - `symgroup_colbert_cal_gnn_elucidator`: scored in 8019s — top5_2d=0.341, score=0.3413
 - `colbert_coadapt_gnn_peak_elucidator`: scored in 6708s — top5_2d=0.312, score=0.3128
-- `dual_view_gnn_clip_peak_elucidator`: scored in 5921s — top5_2d=0.303, score=0.3038
 
 ---
 

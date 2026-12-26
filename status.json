@@ -10,20 +10,6 @@
   "recent": [
     {
       "error": null,
-      "model": "dual_view_gnn_clip_peak_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261226-020924",
-      "score": 0.30377,
-      "seconds": 5920.9,
-      "status": "scored",
-      "top5_2d": 0.30325
-    },
-    {
-      "error": null,
       "model": "colbert_coadapt_gnn_peak_elucidator",
       "niche": [
         "peak_set",
@@ -115,12 +101,26 @@
       "seconds": 9996.6,
       "status": "scored",
       "top5_2d": 0.3625
+    },
+    {
+      "error": null,
+      "model": "shoolery_chamfer_spin_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261226-213322",
+      "score": 0.342797,
+      "seconds": 11051.4,
+      "status": "scored",
+      "top5_2d": 0.34225
     }
   ],
   "runs_broken": 10,
   "runs_rejected": 2,
-  "runs_scored": 16,
-  "runs_total": 28,
+  "runs_scored": 17,
+  "runs_total": 29,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -134,7 +134,8 @@
     "symgroup_colbert_cal_gnn_elucidator",
     "spin_ot_gw_gnn_elucidator",
     "ot_spin_cal_gnn_elucidator",
-    "hammett_falsify_ctx_gnn_elucidator"
+    "hammett_falsify_ctx_gnn_elucidator",
+    "shoolery_chamfer_spin_gnn_elucidator"
   ],
-  "written_at": "2026-12-26T21:32:28+0100"
+  "written_at": "2026-12-27T00:37:36+0100"
 }
