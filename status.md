@@ -1,10 +1,10 @@
 # Research loop status
 
-Written 2026-12-26T15:58:24+0100 on Adrien's machine.
+Written 2026-12-26T18:44:44+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 26 runs so far, 14 of them scored (2 rejected, 10 broken).
+- 27 runs so far, 15 of them scored (2 rejected, 10 broken).
 - Best top-5 (2D) on the frozen test set: 34.08%, by `symgroup_colbert_cal_gnn_elucidator`.
 - Niches with a scored model: 9.
 - Ideas waiting: 0 of Adrien's, 0 of the researcher's own.
@@ -13,13 +13,14 @@ Written 2026-12-26T15:58:24+0100 on Adrien's machine.
 ## Best models
 
 - `symgroup_colbert_cal_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.341 top5=0.252 tanimoto=0.537 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
+- `ot_spin_cal_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.327 top5=0.242 tanimoto=0.526 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `colbert_coadapt_gnn_peak_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.312 top5=0.225 tanimoto=0.523 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `dual_view_gnn_clip_peak_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.303 top5=0.224 tanimoto=0.514 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `spin_ot_gw_gnn_elucidator` (peak_setxsmilesxgnn): top5_2d=0.297 top5=0.222 tanimoto=0.507 formula=1.00 valid=1.00 novel=1.00 coverage=0.97 n=4000 (sample, not confirmed)
-- `gnn_forward_peak_transformer_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.269 top5=0.200 tanimoto=0.490 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 
 ## The last few runs
 
+- `ot_spin_cal_gnn_elucidator`: scored in 9935s — top5_2d=0.327, score=0.3270
 - `no_proposal_20261226-151822`: broken in 2400s — agy did not answer within 2400s
 - `grid_residual_selfies_search`: broken in 4212s — Traceback (most recent call last):
   File "~/Documents/NMR-interpreter/src/nmr/agent/loop.py", line 262, in run_once
@@ -29,7 +30,6 @@ Written 2026-12-26T15:58:24+0100 on Adrien's machine.
 - `colbert_coadapt_gnn_peak_elucidator`: scored in 6708s — top5_2d=0.312, score=0.3128
 - `dual_view_gnn_clip_peak_elucidator`: scored in 5921s — top5_2d=0.303, score=0.3038
 - `gnn_forward_peak_transformer_elucidator`: scored in 4931s — top5_2d=0.269, score=0.2692
-- `rag_motif_seq2seq_elucidator`: scored in 3194s — top5_2d=0.024, score=0.0242
 
 ---
 

@@ -144,3 +144,15 @@ ValueError: too many values to unpack (expected 5)
 run 2 of 6 (antigravity:gemini-4-neon)
   no usable proposal: agy did not answer within 2400s
   no_proposal_20261226-151822: broken in 2401s
+  status pushed to research-status (e51b1cbb)
+run 3 of 6 (antigravity:gemini-4-neon)
+  tuning 5 hyperparameters on 4070 validation spectra
+    trial 0: 0.4687 {'learning_rate': 0.0033472002547845817, 'gnn_clip_weight': 1.5936704297351776, 'colbert_weight': 1.0322107008573151, 'ot_weight': 0.7859065463975174, 'fwd_emd_weight': 2.7507512391405764}
+    trial 1: 0.4714 {'learning_rate': 0.0035500734187052575, 'gnn_clip_weight': 1.3438284901364232, 'colbert_weight': 1.263418400625664, 'ot_weight': 1.1209302084008232, 'fwd_emd_weight': 2.698473974473511}
+    trial 2: 0.4720 {'learning_rate': 0.003878163161356748, 'gnn_clip_weight': 1.426005427777614, 'colbert_weight': 1.004435648875146, 'ot_weight': 1.0904773106341288, 'fwd_emd_weight': 2.292346875657253}
+    trial 3: 0.4767 {'learning_rate': 0.002530155910243822, 'gnn_clip_weight': 0.9681965576962931, 'colbert_weight': 1.2160958764383505, 'ot_weight': 0.9725254007598804, 'fwd_emd_weight': 3.331015792720865}
+    trial 4: 0.4700 {'learning_rate': 0.004343343106466133, 'gnn_clip_weight': 1.6692427077950514, 'colbert_weight': 0.9191834898023455, 'ot_weight': 0.9744233410291643, 'fwd_emd_weight': 2.3537567536296136}
+    trial 5: 0.4547 {'learning_rate': 0.003537243600214548, 'gnn_clip_weight': 1.0790179586681417, 'colbert_weight': 1.3057351336396672, 'ot_weight': 0.7674786574000573, 'fwd_emd_weight': 2.739060521987681}
+  best on validation: 0.4767 (optuna)
+  scoring on 4000 of the 38918 frozen test spectra
+  ot_spin_cal_gnn_elucidator: scored in 9937s
