@@ -151,3 +151,21 @@ measured. Build that simulator as a part in its own right, inside a model to
 begin with, and make it good — it is meant to be lifted out afterwards and
 handed to every other model as a shared judge, so write it as something that
 takes a molecule and returns a spectrum, and nothing else.
+
+## [ ] Make it worth something to keep quiet rather than guess wrong
+
+A chemist can work with "I don't know". A confident wrong answer costs them an
+afternoon. So a model that keeps a sixth slot for "none of these five" and
+means it is worth more than one that always fills all five.
+
+This was tried once before and the model that came back could only return
+molecules it had already seen, so it scored zero for an unrelated reason. It is
+worth trying again now that models actually generate structures: hold some
+probability back for "none of these", fit that on held-out data, and aim for a
+high right-rate among the answers it is confident about.
+
+The catch, and it is the whole difficulty: a model that abstains on everything
+is useless, and the score must not reward that. Keep answering most of the
+spectra — the share answered is reported as `coverage`, and if it falls far
+below what the models already manage, nothing has been gained. The aim is a
+model that is right more often *when it speaks*, not one that speaks less.
