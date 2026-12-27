@@ -1,12 +1,12 @@
 # Research loop status
 
-Written 2026-12-27T00:37:36+0100 on Adrien's machine.
+Written 2026-12-27T03:06:09+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 29 runs so far, 17 of them scored (2 rejected, 10 broken).
+- 30 runs so far, 18 of them scored (2 rejected, 10 broken).
 - Best top-5 (2D) on the frozen test set: 36.25%, by `hammett_falsify_ctx_gnn_elucidator`.
-- Niches with a scored model: 9.
+- Niches with a scored model: 10.
 - Ideas waiting: 0 of Adrien's, 0 of the researcher's own.
 - Scored on a sample only, worth confirming on the whole test set: `j_coupling_graph_generator`, `spectral_patch_selfies_transformer`, `lorentzian_multichannel_beam_elucidator`, `j_bias_peak_transformer_elucidator`, `spin_verified_crossover_elucidator`, `rag_motif_seq2seq_elucidator`
 
@@ -20,6 +20,7 @@ Written 2026-12-27T00:37:36+0100 on Adrien's machine.
 
 ## The last few runs
 
+- `wavelet_band_selfies_hybrid`: scored in 8861s — top5_2d=0.159, score=0.1594
 - `shoolery_chamfer_spin_gnn_elucidator`: scored in 11051s — top5_2d=0.342, score=0.3428
 - `hammett_falsify_ctx_gnn_elucidator`: scored in 9997s — top5_2d=0.362, score=0.3631
 - `ot_spin_cal_gnn_elucidator`: scored in 9935s — top5_2d=0.327, score=0.3270
@@ -29,7 +30,6 @@ Written 2026-12-27T00:37:36+0100 on Adrien's machine.
    
 - `spin_ot_gw_gnn_elucidator`: scored in 8543s — top5_2d=0.297, score=0.2978
 - `symgroup_colbert_cal_gnn_elucidator`: scored in 8019s — top5_2d=0.341, score=0.3413
-- `colbert_coadapt_gnn_peak_elucidator`: scored in 6708s — top5_2d=0.312, score=0.3128
 
 ---
 
