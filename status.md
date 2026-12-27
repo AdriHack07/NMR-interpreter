@@ -1,10 +1,10 @@
 # Research loop status
 
-Written 2026-12-27T19:02:06+0100 on Adrien's machine.
+Written 2026-12-27T19:03:13+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 33 runs so far, 20 of them scored (2 rejected, 10 broken).
+- 34 runs so far, 20 of them scored (2 rejected, 10 broken).
 - Best top-5 (2D) on the frozen test set: 37.62%, by `regional_atomcount_gnn_elucidator`.
 - Niches with a scored model: 10.
 - Ideas waiting: 0 of Adrien's, 0 of the researcher's own.
@@ -20,6 +20,7 @@ Written 2026-12-27T19:02:06+0100 on Adrien's machine.
 
 ## The last few runs
 
+- `no_proposal_20261227-190303`: skipped in 10s — antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h18m7s
 - `no_proposal_20261227-184702`: skipped in 905s — antigravity:gemini-4-neon is out of quota for this window: ur subscription to increase your limits. Resets in 44h19m17s.
 - `spectral_bank_mult_emd_gnn_elucidator`: scored in 10358s — top5_2d=0.375, score=0.3756
 - `regional_atomcount_gnn_elucidator`: scored in 13336s — top5_2d=0.376, score=0.3768
@@ -27,7 +28,6 @@ Written 2026-12-27T19:02:06+0100 on Adrien's machine.
 - `shoolery_chamfer_spin_gnn_elucidator`: scored in 11051s — top5_2d=0.342, score=0.3428
 - `hammett_falsify_ctx_gnn_elucidator`: scored in 9997s — top5_2d=0.362, score=0.3631
 - `ot_spin_cal_gnn_elucidator`: scored in 9935s — top5_2d=0.327, score=0.3270
-- `no_proposal_20261226-151822`: broken in 2400s — agy did not answer within 2400s
 
 ---
 

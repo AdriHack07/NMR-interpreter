@@ -9,16 +9,6 @@
   "niches_filled": 10,
   "recent": [
     {
-      "error": "agy did not answer within 2400s",
-      "model": "no_proposal_20261226-151822",
-      "niche": [],
-      "run_id": "20261226-151822",
-      "score": null,
-      "seconds": 2400.1,
-      "status": "broken",
-      "top5_2d": null
-    },
-    {
       "error": null,
       "model": "ot_spin_cal_gnn_elucidator",
       "niche": [
@@ -111,12 +101,22 @@
       "seconds": 904.9,
       "status": "skipped",
       "top5_2d": null
+    },
+    {
+      "error": "antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h18m7s.\",\"status\":\"RESOURCE_EXHAUSTED\",\"error\u2026",
+      "model": "no_proposal_20261227-190303",
+      "niche": [],
+      "run_id": "20261227-190303",
+      "score": null,
+      "seconds": 10.1,
+      "status": "skipped",
+      "top5_2d": null
     }
   ],
   "runs_broken": 10,
   "runs_rejected": 2,
   "runs_scored": 20,
-  "runs_total": 33,
+  "runs_total": 34,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -136,5 +136,5 @@
     "regional_atomcount_gnn_elucidator",
     "spectral_bank_mult_emd_gnn_elucidator"
   ],
-  "written_at": "2026-12-27T19:02:06+0100"
+  "written_at": "2026-12-27T19:03:13+0100"
 }

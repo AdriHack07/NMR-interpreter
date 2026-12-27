@@ -230,3 +230,7 @@ run 2 of 6 (antigravity:gemini-4-neon)
 run 3 of 6 (antigravity:gemini-4-neon)
   no usable proposal: antigravity:gemini-4-neon is out of quota for this window: ur subscription to increase your limits. Resets in 44h19m17s.","status":"RESOURCE_EXHAUSTED","error_…
   no_proposal_20261227-184702: skipped in 906s
+  status pushed to research-status (c3a099f9)
+run 4 of 6 (antigravity:gemini-4-neon)
+  no usable proposal: antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h18m7s.","status":"RESOURCE_EXHAUSTED","error…
+  no_proposal_20261227-190303: skipped in 10s
