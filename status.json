@@ -9,20 +9,6 @@
   "niches_filled": 10,
   "recent": [
     {
-      "error": "Traceback (most recent call last):\n  File \"~/Documents/NMR-interpreter/src/nmr/agent/loop.py\", line 262, in run_once\n    result = tune(\n             ^^^^^\n  File \"~/Documents/NMR-interpreter/src/nmr/agent/tuning.py\", line 141, in tune\n    study.optimize(objective, n_trials=trials)\n  File \"~/Documents/NMR-interpreter/.venv/lib/python3.12/site-packages/optuna/study/study.py\", line 503, in optimize\n    _optimize(\nValueError: too many values to unpack (expected 5)\n",
-      "model": "grid_residual_selfies_search",
-      "niche": [
-        "binned_grid",
-        "selfies",
-        "search"
-      ],
-      "run_id": "20261226-140721",
-      "score": null,
-      "seconds": 4212.1,
-      "status": "broken",
-      "top5_2d": null
-    },
-    {
       "error": "agy did not answer within 2400s",
       "model": "no_proposal_20261226-151822",
       "niche": [],
@@ -115,12 +101,22 @@
       "seconds": 10358.1,
       "status": "scored",
       "top5_2d": 0.375
+    },
+    {
+      "error": "antigravity:gemini-4-neon is out of quota for this window: ur subscription to increase your limits. Resets in 44h19m17s.\",\"status\":\"RESOURCE_EXHAUSTED\",\"error_\u2026",
+      "model": "no_proposal_20261227-184702",
+      "niche": [],
+      "run_id": "20261227-184702",
+      "score": null,
+      "seconds": 904.9,
+      "status": "skipped",
+      "top5_2d": null
     }
   ],
   "runs_broken": 10,
   "runs_rejected": 2,
   "runs_scored": 20,
-  "runs_total": 32,
+  "runs_total": 33,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -140,5 +136,5 @@
     "regional_atomcount_gnn_elucidator",
     "spectral_bank_mult_emd_gnn_elucidator"
   ],
-  "written_at": "2026-12-27T18:45:25+0100"
+  "written_at": "2026-12-27T19:02:06+0100"
 }

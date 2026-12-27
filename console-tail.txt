@@ -226,3 +226,7 @@ run 2 of 6 (antigravity:gemini-4-neon)
   best on validation: 0.5334 (optuna)
   scoring on 4000 of the 38918 frozen test spectra
   spectral_bank_mult_emd_gnn_elucidator: scored in 10360s
+  status pushed to research-status (ed872728)
+run 3 of 6 (antigravity:gemini-4-neon)
+  no usable proposal: antigravity:gemini-4-neon is out of quota for this window: ur subscription to increase your limits. Resets in 44h19m17s.","status":"RESOURCE_EXHAUSTED","error_…
+  no_proposal_20261227-184702: skipped in 906s
