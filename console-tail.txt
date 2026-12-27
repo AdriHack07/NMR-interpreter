@@ -192,3 +192,25 @@ run 6 of 6 (antigravity:gemini-4-neon)
   best on validation: 0.1998 (optuna)
   scoring on 4000 of the 38918 frozen test spectra
   wavelet_band_selfies_hybrid: scored in 8862s
+  status pushed to research-status (8a4cfe33)
+
+4 of 6 runs produced a score
+  ot_spin_cal_gnn_elucidator: top5=0.2425 tanimoto=0.526 (sample of 4000; confirm with --confirm ot_spin_cal_gnn_elucidator)
+  hammett_falsify_ctx_gnn_elucidator: top5=0.2690 tanimoto=0.550 (sample of 4000; confirm with --confirm hammett_falsify_ctx_gnn_elucidator)
+  shoolery_chamfer_spin_gnn_elucidator: top5=0.2522 tanimoto=0.542 (sample of 4000; confirm with --confirm shoolery_chamfer_spin_gnn_elucidator)
+  wavelet_band_selfies_hybrid: top5=0.1260 tanimoto=0.373 (sample of 4000; confirm with --confirm wavelet_band_selfies_hybrid)
+
+===== started 2026-12-27 12:09:27 =====
+run 1 of 6 (antigravity:gemini-4-neon)
+  tuning 5 hyperparameters on 4070 validation spectra
+~/Documents/NMR-interpreter/src/nmr/models/experiments/hammett_falsify_ctx_gnn_elucidator.py:650: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at ~/work/pytorch/pytorch/aten/src/ATen/Context.cpp:960.)
+  return torch.sparse_csr_tensor(
+    trial 0: 0.5247 {'learning_rate': 0.003543298236540206, 'gnn_clip_weight': 1.5506325564606938, 'colbert_weight': 1.1616580256429863, 'fwd_emd_weight': 3.190394864697207, 'tight_falsify_weight': 0.5118273996694523}
+    trial 1: 0.5174 {'learning_rate': 0.003693982533109626, 'gnn_clip_weight': 1.3563110478838847, 'colbert_weight': 1.3350638004692479, 'fwd_emd_weight': 3.5672964844509263, 'tight_falsify_weight': 0.49172075941288884}
+    trial 2: 0.5321 {'learning_rate': 0.003932463126485664, 'gnn_clip_weight': 1.4202264438270331, 'colbert_weight': 1.1408267366563594, 'fwd_emd_weight': 3.533036974463395, 'tight_falsify_weight': 0.33551802909894346}
+    trial 3: 0.5154 {'learning_rate': 0.002906639212202551, 'gnn_clip_weight': 1.0641528782082281, 'colbert_weight': 1.2995719073287628, 'fwd_emd_weight': 3.4003410758548656, 'tight_falsify_weight': 0.7350060741234096}
+    trial 4: 0.5214 {'learning_rate': 0.004260738003259443, 'gnn_clip_weight': 1.6094109949517066, 'colbert_weight': 1.0768876173517592, 'fwd_emd_weight': 3.40247625865781, 'tight_falsify_weight': 0.3591372129344666}
+    trial 5: 0.5207 {'learning_rate': 0.0036845290781318866, 'gnn_clip_weight': 1.1503473011863325, 'colbert_weight': 1.3668013502297502, 'fwd_emd_weight': 3.169663489575065, 'tight_falsify_weight': 0.5073309699952617}
+  best on validation: 0.5321 (optuna)
+  scoring on 4000 of the 38918 frozen test spectra
+  regional_atomcount_gnn_elucidator: scored in 13337s

@@ -1,25 +1,26 @@
 # Research loop status
 
-Written 2026-12-27T03:06:09+0100 on Adrien's machine.
+Written 2026-12-27T15:51:45+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 30 runs so far, 18 of them scored (2 rejected, 10 broken).
-- Best top-5 (2D) on the frozen test set: 36.25%, by `hammett_falsify_ctx_gnn_elucidator`.
+- 31 runs so far, 19 of them scored (2 rejected, 10 broken).
+- Best top-5 (2D) on the frozen test set: 37.62%, by `regional_atomcount_gnn_elucidator`.
 - Niches with a scored model: 10.
 - Ideas waiting: 0 of Adrien's, 0 of the researcher's own.
 - Scored on a sample only, worth confirming on the whole test set: `j_coupling_graph_generator`, `spectral_patch_selfies_transformer`, `lorentzian_multichannel_beam_elucidator`, `j_bias_peak_transformer_elucidator`, `spin_verified_crossover_elucidator`, `rag_motif_seq2seq_elucidator`
 
 ## Best models
 
+- `regional_atomcount_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.376 top5=0.274 tanimoto=0.562 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `hammett_falsify_ctx_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.362 top5=0.269 tanimoto=0.550 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `shoolery_chamfer_spin_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.342 top5=0.252 tanimoto=0.542 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `symgroup_colbert_cal_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.341 top5=0.252 tanimoto=0.537 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 - `ot_spin_cal_gnn_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.327 top5=0.242 tanimoto=0.526 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
-- `colbert_coadapt_gnn_peak_elucidator` (peak_setxsmilesxhybrid): top5_2d=0.312 top5=0.225 tanimoto=0.523 formula=1.00 valid=1.00 novel=1.00 coverage=0.98 n=4000 (sample, not confirmed)
 
 ## The last few runs
 
+- `regional_atomcount_gnn_elucidator`: scored in 13336s — top5_2d=0.376, score=0.3768
 - `wavelet_band_selfies_hybrid`: scored in 8861s — top5_2d=0.159, score=0.1594
 - `shoolery_chamfer_spin_gnn_elucidator`: scored in 11051s — top5_2d=0.342, score=0.3428
 - `hammett_falsify_ctx_gnn_elucidator`: scored in 9997s — top5_2d=0.362, score=0.3631
@@ -29,7 +30,6 @@ Written 2026-12-27T03:06:09+0100 on Adrien's machine.
   File "~/Documents/NMR-interpreter/src/nmr/agent/loop.py", line 262, in run_once
    
 - `spin_ot_gw_gnn_elucidator`: scored in 8543s — top5_2d=0.297, score=0.2978
-- `symgroup_colbert_cal_gnn_elucidator`: scored in 8019s — top5_2d=0.341, score=0.3413
 
 ---
 
