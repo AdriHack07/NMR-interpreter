@@ -214,3 +214,15 @@ run 1 of 6 (antigravity:gemini-4-neon)
   best on validation: 0.5321 (optuna)
   scoring on 4000 of the 38918 frozen test spectra
   regional_atomcount_gnn_elucidator: scored in 13337s
+  status pushed to research-status (6e284e78)
+run 2 of 6 (antigravity:gemini-4-neon)
+  tuning 5 hyperparameters on 4070 validation spectra
+    trial 0: 0.5334 {'learning_rate': 0.0036553310021143768, 'gnn_clip_weight': 1.5648730881420727, 'colbert_weight': 1.2315198568394041, 'fwd_emd_weight': 3.390394864697207, 'tight_falsify_weight': 0.5148812076958962}
+    trial 1: 0.5334 {'learning_rate': 0.0037853408484549746, 'gnn_clip_weight': 1.3844316873207503, 'colbert_weight': 1.3904751504301438, 'fwd_emd_weight': 3.767296484450926, 'tight_falsify_weight': 0.49638309865985775}
+    trial 2: 0.5194 {'learning_rate': 0.003989378550349069, 'gnn_clip_weight': 1.443781697839388, 'colbert_weight': 1.2124245086016627, 'fwd_emd_weight': 3.7330369744633947, 'tight_falsify_weight': 0.352676586771028}
+    trial 3: 0.5281 {'learning_rate': 0.003095591723493368, 'gnn_clip_weight': 1.1131419583362119, 'colbert_weight': 1.357940915051366, 'fwd_emd_weight': 3.6003410758548653, 'tight_falsify_weight': 0.7202055881935369}
+    trial 4: 0.5180 {'learning_rate': 0.004267028005434105, 'gnn_clip_weight': 1.6194530667408704, 'colbert_weight': 1.1538136492391124, 'fwd_emd_weight': 3.6024762586578096, 'tight_falsify_weight': 0.3744062358997093}
+    trial 5: 0.5180 {'learning_rate': 0.003777209864183565, 'gnn_clip_weight': 1.1931796368158802, 'colbert_weight': 1.419567904377271, 'fwd_emd_weight': 3.3696634895750646, 'tight_falsify_weight': 0.5107444923956409}
+  best on validation: 0.5334 (optuna)
+  scoring on 4000 of the 38918 frozen test spectra
+  spectral_bank_mult_emd_gnn_elucidator: scored in 10360s

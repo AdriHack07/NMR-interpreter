@@ -9,20 +9,6 @@
   "niches_filled": 10,
   "recent": [
     {
-      "error": null,
-      "model": "spin_ot_gw_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "gnn"
-      ],
-      "run_id": "20261226-075521",
-      "score": 0.297764,
-      "seconds": 8543.1,
-      "status": "scored",
-      "top5_2d": 0.29725
-    },
-    {
       "error": "Traceback (most recent call last):\n  File \"~/Documents/NMR-interpreter/src/nmr/agent/loop.py\", line 262, in run_once\n    result = tune(\n             ^^^^^\n  File \"~/Documents/NMR-interpreter/src/nmr/agent/tuning.py\", line 141, in tune\n    study.optimize(objective, n_trials=trials)\n  File \"~/Documents/NMR-interpreter/.venv/lib/python3.12/site-packages/optuna/study/study.py\", line 503, in optimize\n    _optimize(\nValueError: too many values to unpack (expected 5)\n",
       "model": "grid_residual_selfies_search",
       "niche": [
@@ -115,12 +101,26 @@
       "seconds": 13335.5,
       "status": "scored",
       "top5_2d": 0.37625
+    },
+    {
+      "error": null,
+      "model": "spectral_bank_mult_emd_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261227-155244",
+      "score": 0.375566,
+      "seconds": 10358.1,
+      "status": "scored",
+      "top5_2d": 0.375
     }
   ],
   "runs_broken": 10,
   "runs_rejected": 2,
-  "runs_scored": 19,
-  "runs_total": 31,
+  "runs_scored": 20,
+  "runs_total": 32,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -137,7 +137,8 @@
     "hammett_falsify_ctx_gnn_elucidator",
     "shoolery_chamfer_spin_gnn_elucidator",
     "wavelet_band_selfies_hybrid",
-    "regional_atomcount_gnn_elucidator"
+    "regional_atomcount_gnn_elucidator",
+    "spectral_bank_mult_emd_gnn_elucidator"
   ],
-  "written_at": "2026-12-27T15:51:45+0100"
+  "written_at": "2026-12-27T18:45:25+0100"
 }
