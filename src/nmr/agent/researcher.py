@@ -42,6 +42,8 @@ DEFAULT_AGY_MODEL = "gemini-4-neon"
 # One proposal is a whole model, so the CLI thinks for a long time: three
 # of five runs died on a 600 s limit before this was raised.
 DEFAULT_AGY_TIMEOUT = 2400.0
+# Timeout for the single compact-prompt retry after an initial stall.
+DEFAULT_AGY_RETRY_TIMEOUT = 900.0
 GEMINI_ENDPOINT = (
     "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
 )
@@ -73,6 +75,10 @@ class Context:
     #: Both were computed and then thrown away before every exploration run.
     weakest: str = "  nothing scored yet"
     untried: list[str] = dataclass_field(default_factory=list)
+    #: When set, this run cross-breeds two parent models instead of starting
+    #: from scratch or taking an inbox idea.
+    crossover_prompt: str | None = None
+    crossover_compact_prompt: str | None = None
 
     def as_prompt(self) -> str:
         parts = [
@@ -112,7 +118,20 @@ class Context:
             f"Names already used (pick a new one): {', '.join(self.already_used_names) or 'none'}",
             "",
         ]
-        if self.idea:
+        if self.crossover_prompt:
+            parts += [
+                "## Crossover task: cross-breed these two models",
+                "Below are the scores, breakdowns and source code of two "
+                "strong models from the notebook. Write ONE new, self-contained "
+                "model (with a new model_name) that keeps what worked in both "
+                "parents and combines their complementary strengths rather than "
+                "copying either parent unchanged. Keep training and inference "
+                "fast on CPU.",
+                "",
+                self.crossover_prompt,
+                "",
+            ]
+        elif self.idea:
             parts += [
                 "## The idea you must work on",
                 "This came from the project's owner, who is a chemist, not an "
@@ -154,6 +173,98 @@ class Context:
             ),
         ]
         return "\n".join(parts)
+
+    def as_compact_prompt(self) -> str:
+        """Shorter fallback prompt used once after a researcher timeout.
+
+        Drops the full niche breakdown, recent-run log and long scoring prose
+        while keeping every hard requirement (novelty, formula, sanity rules,
+        exact schema field names, model contract, guardrails, and any active
+        user idea or exploration target), and asks for a concise CPU-fast model.
+        """
+        parts = [
+            "You are the researcher on a 1H NMR structure-elucidation project. "
+            "The previous attempt timed out before answering, so propose ONE "
+            "focused, concise, CPU-fast model instead of a sprawling multi-stage "
+            "pipeline.",
+            "",
+            "## Core rules",
+            COMPACT_BRIEF,
+            "",
+            "## Top leaderboard",
+            _head_lines(self.leaderboard, 4),
+            "",
+            "## Model contract",
+            MODEL_CONTRACT,
+            "",
+            "## Data fields",
+            _compact_schema_text(),
+            "",
+            "## Guardrails",
+            guardrails.rules_text(),
+            "",
+            f"Input representations: {', '.join(self.inputs)}",
+            f"Output representations: {', '.join(self.outputs)}",
+            f"Names already used (pick a new one): {', '.join(self.already_used_names) or 'none'}",
+            "",
+        ]
+        if self.crossover_compact_prompt or self.crossover_prompt:
+            parts += [
+                "## Crossover task: cross-breed these two models",
+                "Combine the complementary strengths of both parents below into "
+                "ONE concise, CPU-fast model with a new model_name.",
+                "",
+                self.crossover_compact_prompt or self.crossover_prompt or "",
+                "",
+            ]
+        elif self.idea:
+            parts += [
+                "## The idea you must work on",
+                self.idea,
+                "",
+            ]
+        elif self.explore:
+            parts += [
+                "## This run must explore an empty or weak niche",
+                "Weakest scored niches:",
+                _head_lines(self.weakest, 3),
+                "Untried cells:",
+                "\n".join(f"  {cell}" for cell in self.untried[:5]) or "  none left",
+                "",
+            ]
+        parts += [
+            "## Answer format",
+            "Reply with one JSON object and nothing else:",
+            textwrap.dedent(
+                """\
+                {
+                  "hypothesis": "one sentence: what you expect and why",
+                  "model_name": "snake_case_name",
+                  "input_representation": "one of the available inputs",
+                  "output_representation": "one of the available outputs",
+                  "family": "short label, e.g. generative, transformer, gnn, rules",
+                  "notes": "anything the notebook should remember",
+                  "code": "the complete Python module"
+                }"""
+            ),
+        ]
+        return "\n".join(parts)
+
+
+COMPACT_BRIEF = textwrap.dedent(
+    """\
+    - No molecule in the evaluation split appears in training: retrieval scores
+      0% top-5. Emit novel molecules matching spectrum.molecular_formula.
+    - Ranked on top5_2d (2D connectivity, first InChIKey block); tie-break is
+      best-of-5 ECFP4 similarity weighted by sane_candidate_rate and sqrt(coverage).
+    - Every candidate is filtered by nmr.chem.sanity.is_sane(smiles, spectrum)
+      (exact formula, no radicals, matching charge, single molecule, no long
+      heteroatom chains, no strained rings or anti-Bredt bridgeheads, protons
+      when signals exist, downfield cause past 6.5 ppm). Filter your beam with
+      is_sane rather than losing places.
+    - Keep the code compact and fast to train and tune on CPU.
+    """
+)
 
 
 ZERO_FLOOR = textwrap.dedent(
@@ -302,6 +413,33 @@ def schema_text() -> str:
     return "\n".join(lines)
 
 
+def _compact_schema_text() -> str:
+    """One-line-per-class field summary for compact retry prompts."""
+    from ..data.schema import Peak, Record, Spectrum
+
+    lines = [
+        f"{cls.__name__}({', '.join(f.name for f in fields(cls))})"
+        for cls in (Peak, Spectrum, Record)
+    ]
+    lines.append(
+        "Peak.n_h is the integration in protons (there is no integral/intensity/area "
+        "field; None means unreported); Peak.multiplicity and Peak.j_values may be "
+        "None/empty; Spectrum.molecular_formula is a hard constraint; "
+        "Spectrum.total_h sums reported n_h; Record.smiles is training-only."
+    )
+    return "\n".join(lines)
+
+
+def _head_lines(text: str, limit: int) -> str:
+    """First `limit` non-empty lines of a prompt section."""
+    lines = [line for line in (text or "").splitlines() if line.strip()]
+    if not lines:
+        return "  nothing yet"
+    if len(lines) <= limit:
+        return "\n".join(lines)
+    return "\n".join(lines[:limit] + [f"  ... ({len(lines) - limit} more omitted)"])
+
+
 class Researcher(Protocol):
     name: str
 
@@ -428,10 +566,18 @@ class AntigravityResearcher:
         model: str = DEFAULT_AGY_MODEL,
         binary: str = "agy",
         timeout: float = DEFAULT_AGY_TIMEOUT,
+        retry_timeout: float | None = None,
+        max_timeout_retries: int = 1,
     ) -> None:
         self.model = model
         self.binary = binary
         self.timeout = timeout
+        self.retry_timeout = (
+            float(retry_timeout)
+            if retry_timeout is not None
+            else min(float(timeout), DEFAULT_AGY_RETRY_TIMEOUT)
+        )
+        self.max_timeout_retries = max(0, int(max_timeout_retries))
         self.name = f"antigravity:{model}"
         self._signed_in = False
 
@@ -453,7 +599,7 @@ class AntigravityResearcher:
         self._signed_in = done.returncode == 0
         return self._signed_in
 
-    def generate(self, prompt: str) -> str:
+    def generate(self, prompt: str, timeout: float | None = None) -> str:
         """One `agy -p` call. The loop asks for a model with it; a harness run
         asks for a change to the machinery."""
         import subprocess
@@ -463,18 +609,20 @@ class AntigravityResearcher:
                 f"{self.binary} is not signed in. Run `{self.binary} login "
                 "--no-browser` on this machine first."
             )
+        effective_timeout = self.timeout if timeout is None else timeout
         try:
             done = subprocess.run(
                 [self.binary, "-p", prompt, "--model", self.model,
                  "--output-format", "text"],
-                capture_output=True, text=True, timeout=self.timeout, check=False,
+                capture_output=True, text=True, timeout=effective_timeout,
+                check=False,
             )
         except subprocess.TimeoutExpired:
             # Never let the command and its prompt into the message: the
             # notebook keeps it, the next prompt quotes the notebook, and the
             # prompt doubles with every failure.
-            raise ResearcherFailed(
-                f"{self.binary} did not answer within {self.timeout:.0f}s"
+            raise ResearcherTimeout(
+                f"{self.binary} did not answer within {effective_timeout:.0f}s"
             ) from None
         if done.returncode == self.QUOTA_EXIT_CODE:
             raise QuotaExhausted(
@@ -488,13 +636,38 @@ class AntigravityResearcher:
         return done.stdout
 
     def propose(self, context: Context) -> Proposal:
-        answer = self.generate(context.as_prompt())
+        retried = False
+        try:
+            answer = self.generate(context.as_prompt())
+        except ResearcherTimeout as first_error:
+            if self.max_timeout_retries < 1:
+                raise
+            print(
+                f"  {first_error}; retrying once with a compact prompt "
+                f"(timeout {self.retry_timeout:.0f}s)",
+                flush=True,
+            )
+            retried = True
+            try:
+                answer = self.generate(
+                    context.as_compact_prompt(),
+                    timeout=self.retry_timeout,
+                )
+            except ResearcherTimeout as retry_error:
+                raise ResearcherTimeout(
+                    f"{first_error}; compact retry also timed out "
+                    f"({retry_error})"
+                ) from None
         try:
             data = _extract_json(answer)
         except (json.JSONDecodeError, ValueError):
             raise ResearcherFailed(
                 f"{self.binary} did not answer with JSON: {_tail(answer)}"
             ) from None
+        notes = str(data.get("notes", "")).strip()
+        if retried:
+            tag = "salvaged on compact-prompt retry after initial timeout"
+            notes = f"{notes} ({tag})" if notes else tag
         return Proposal(
             hypothesis=str(data.get("hypothesis", "")).strip(),
             model_name=_safe_name(data.get("model_name", "agy_model")),
@@ -504,7 +677,7 @@ class AntigravityResearcher:
                 str(data.get("output_representation", "unknown")),
                 str(data.get("family", "unknown")),
             ),
-            notes=str(data.get("notes", "")),
+            notes=notes,
             researcher=self.name,
         )
 
@@ -516,6 +689,10 @@ class QuotaExhausted(RuntimeError):
 class ResearcherFailed(RuntimeError):
     """The researcher gave nothing usable. The message is short on purpose:
     it is stored in the notebook and read back in the next prompt."""
+
+
+class ResearcherTimeout(ResearcherFailed):
+    """The researcher did not answer before its timeout."""
 
 
 def _tail(text: str, limit: int = 200) -> str:
@@ -635,7 +812,9 @@ def build_researcher(kind: str, model: str | None = None,
 __all__ = [
     "AntigravityResearcher",
     "Context",
+    "COMPACT_BRIEF",
     "DEFAULT_AGY_MODEL",
+    "DEFAULT_AGY_RETRY_TIMEOUT",
     "DEFAULT_AGY_TIMEOUT",
     "DEFAULT_GEMINI_MODEL",
     "GeminiResearcher",
@@ -645,6 +824,7 @@ __all__ = [
     "ZERO_FLOOR",
     "Researcher",
     "ResearcherFailed",
+    "ResearcherTimeout",
     "SCORING",
     "schema_text",
     "ScriptedResearcher",

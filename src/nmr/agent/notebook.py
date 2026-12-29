@@ -29,6 +29,33 @@ STATUS_BROKEN = "broken"  # it ran but crashed or failed the contract
 STATUS_SKIPPED = "skipped"
 
 
+class IncomparableScorerError(ValueError):
+    """Raised when asked to rank entries from different scorer versions."""
+
+
+def scorer_version_of(entry: Entry) -> int:
+    """Scorer version that produced an entry's metrics (1 if unrecorded)."""
+    return int(entry.test_metrics.get("scorer_version", 1) or 1)
+
+
+def rank_entries(
+    entries: Sequence[Entry], n: int | None = None
+) -> list[Entry]:
+    """Rank scored entries by objective score, refusing mixed scorer versions."""
+    scored = [e for e in entries if e.status == STATUS_SCORED]
+    if not scored:
+        return []
+    versions = sorted({scorer_version_of(e) for e in scored})
+    if len(versions) > 1:
+        listed = ", ".join(f"v{v}" for v in versions)
+        raise IncomparableScorerError(
+            f"cannot rank entries scored by different scorer versions "
+            f"({listed}) against each other"
+        )
+    ranked = sorted(scored, key=lambda e: -e.score)
+    return ranked if n is None else ranked[:n]
+
+
 @dataclass
 class Entry:
     """One experiment, written whatever the outcome."""
@@ -41,6 +68,7 @@ class Entry:
     idea_id: str | None = None
     niche: tuple[str, str, str] | None = None
     code_path: str | None = None
+    predictions_path: str | None = None
     hyperparameters: dict[str, Any] = field(default_factory=dict)
     val_metrics: dict[str, float] = field(default_factory=dict)
     test_metrics: dict[str, float] = field(default_factory=dict)
@@ -112,8 +140,39 @@ class Notebook:
         return [e for e in self.scored()
                 if not e.confirmed and e.model_name not in confirmed]
 
-    def best(self, n: int = 10) -> list[Entry]:
-        return sorted(self.scored(), key=lambda e: -e.score)[:n]
+    def best_by_version(self, n: int = 10) -> dict[int, list[Entry]]:
+        """Top `n` scored entries per scorer version, newest version first.
+
+        Entries scored by different versions are never ranked against each
+        other: each version is ranked only within itself.
+        """
+        groups: dict[int, list[Entry]] = {}
+        for entry in self.scored():
+            groups.setdefault(scorer_version_of(entry), []).append(entry)
+        return {
+            version: rank_entries(groups[version], n)
+            for version in sorted(groups, reverse=True)
+        }
+
+    def best(
+        self, n: int = 10, scorer_version: int | None = None
+    ) -> list[Entry]:
+        """Top `n` scored entries for one scorer version.
+
+        When `scorer_version` is omitted, only the highest scorer version
+        present in the notebook is ranked, so older incomparable runs cannot
+        mix with or outrank newer ones.
+        """
+        if scorer_version is not None:
+            matching = [
+                e for e in self.scored()
+                if scorer_version_of(e) == scorer_version
+            ]
+            return rank_entries(matching, n)
+        by_version = self.best_by_version(n)
+        if not by_version:
+            return []
+        return by_version[max(by_version)]
 
     def tried_model_names(self) -> set[str]:
         return {e.model_name for e in self.entries()}
@@ -143,7 +202,9 @@ class NicheGrid:
             if entry.status != STATUS_SCORED:
                 continue
             current = self.best_by_niche.get(niche)
-            if current is None or entry.score > current.score:
+            if current is None or (
+                scorer_version_of(entry), entry.score
+            ) > (scorer_version_of(current), current.score):
                 self.best_by_niche[niche] = entry
 
     @property
@@ -182,7 +243,10 @@ class NicheGrid:
         if not self.best_by_niche:
             return "no niche has a scored model yet"
         lines = []
-        for niche, entry in sorted(self.best_by_niche.items(), key=lambda i: -i[1].score):
+        for niche, entry in sorted(
+            self.best_by_niche.items(),
+            key=lambda i: (-scorer_version_of(i[1]), -i[1].score),
+        ):
             lines.append(f"  {' x '.join(niche)}: {entry.model_name} "
                          f"{metrics_line(entry)}")
         return "\n".join(lines)
@@ -197,6 +261,7 @@ def metrics_line(entry: Entry) -> str:
     figure from a 200-spectrum sample sitting next to one from all 38,918.
     """
     m = entry.test_metrics
+    version = scorer_version_of(entry)
     parts = [
         f"top5_2d={m.get('top5_2d', m.get('top5', 0.0)):.3f}",
         f"top5={m.get('top5', 0.0):.3f}",
@@ -213,29 +278,65 @@ def metrics_line(entry: Entry) -> str:
                     if "novel_candidate_rate" in m else "n/a"),
         f"coverage={m.get('coverage', 0.0):.2f}",
         f"n={int(m.get('n_spectra', entry.test_spectra) or 0)}",
+        f"scorer=v{version}",
     ]
     if not entry.confirmed:
         parts.append("(sample, not confirmed)")
-    if m.get("scorer_version", 1) < SCORER_VERSION:
-        parts.append(f"(scorer v{int(m.get('scorer_version', 1))}, "
-                     "not comparable)")
+    if version < SCORER_VERSION:
+        parts.append(f"(not comparable with v{SCORER_VERSION})")
     return " ".join(parts)
 
 
 def leaderboard_lines(notebook: Notebook, n: int = 10) -> str:
-    """A compact leaderboard, the text the researcher is shown."""
-    best = notebook.best(n)
-    if not best:
+    """A compact leaderboard, the text the researcher is shown.
+
+    Entries scored by different scorer versions are never ranked against each
+    other: each version is ranked within itself in its own section.
+    """
+    by_version = notebook.best_by_version(n)
+    if not by_version:
         return "nothing scored yet"
-    return "\n".join(
-        f"  {entry.model_name} ({'x'.join(entry.niche or ('?', '?', '?'))}): "
-        f"{metrics_line(entry)}"
-        for entry in best
-    )
+
+    def format_entries(entries: Sequence[Entry]) -> list[str]:
+        return [
+            f"  {entry.model_name} ({'x'.join(entry.niche or ('?', '?', '?'))}): "
+            f"{metrics_line(entry)}"
+            for entry in entries
+        ]
+
+    if len(by_version) == 1:
+        version, entries = next(iter(by_version.items()))
+        lines = format_entries(entries)
+        if version < SCORER_VERSION:
+            header = (
+                f"  [scorer v{version} — older scorer, not comparable with "
+                f"current scorer v{SCORER_VERSION}]"
+            )
+            return "\n".join([header, *lines])
+        return "\n".join(lines)
+
+    highest = max(by_version)
+    lines: list[str] = []
+    for version, entries in by_version.items():
+        if version == SCORER_VERSION:
+            lines.append(f"  [scorer v{version} (current)]")
+        elif version == highest:
+            lines.append(
+                f"  [scorer v{version} — older than current scorer "
+                f"v{SCORER_VERSION}]"
+            )
+        else:
+            lines.append(
+                f"  [scorer v{version} — older scorer, not ranked against "
+                f"v{highest}]"
+            )
+        lines.extend(format_entries(entries))
+    return "\n".join(lines)
 
 
 __all__ = [
     "Entry",
+    "IncomparableScorerError",
     "NICHE_AXES",
     "NicheGrid",
     "Notebook",
@@ -246,4 +347,6 @@ __all__ = [
     "STATUS_SKIPPED",
     "leaderboard_lines",
     "metrics_line",
+    "rank_entries",
+    "scorer_version_of",
 ]
