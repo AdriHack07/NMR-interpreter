@@ -195,6 +195,12 @@ def _markdown(data: dict, best: Sequence[Entry], recent: Sequence[Entry],
             f"- Failures in a row right now: {state.get('failure_streak', 0)}.",
             f"- Times it waited for quota: {state.get('quota_pauses', 0)}.",
         ]
+        if state.get("quota_resets_at"):
+            lines.append(
+                f"- **Waiting for quota** right now; it comes back at "
+                f"{state['quota_resets_at']}. Out of quota is not a failure: "
+                "no run was recorded and no idea was used."
+            )
         if state.get("last_error"):
             lines.append(f"- Last error it survived: {state['last_error']}")
         if state.get("stopped_at"):

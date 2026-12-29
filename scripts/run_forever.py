@@ -15,7 +15,9 @@ pasting anything.
 It does not stop on its own:
 
   * a run that fails is written to the notebook and the next one starts;
-  * quota running out is a wait, not an end;
+  * quota running out is a wait, not an end: when the refusal states when the
+    window reopens, it waits until then, and only when it does not does the
+    wait start at --quota-wait and double up to --max-quota-wait;
   * Ctrl-C finishes the step in flight and saves its state. Start it again with
     the same command and it carries on. Nothing is lost and nothing is
     rewritten.
@@ -74,8 +76,10 @@ def main(argv: list[str] | None = None) -> int:
                         help="how many ideas one refill may add; 0 turns the "
                              "refill off")
     parser.add_argument("--quota-wait", type=float, default=900.0,
-                        help="seconds to wait the first time quota runs out; it "
-                             "doubles up to --max-quota-wait")
+                        help="seconds to wait the first time quota runs out "
+                             "WHEN the refusal does not say when it clears; "
+                             "it then doubles up to --max-quota-wait. A stated "
+                             "reset time is always used instead")
     parser.add_argument("--max-quota-wait", type=float, default=7200.0)
     parser.add_argument("--pause", type=float, default=5.0,
                         help="seconds between cycles")

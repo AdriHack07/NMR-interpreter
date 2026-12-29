@@ -5,6 +5,7 @@
     python scripts/run_agent.py --researcher antigravity  # your Google AI Pro
     python scripts/run_agent.py --researcher gemini       # a Gemini API key
     python scripts/run_agent.py --researcher scripted     # no key, seed bank
+    python scripts/run_agent.py --crossover               # cross-breed top 2 models
 
 A harness run asks the same researcher to fix the machinery instead of
 proposing a model. It writes a patch and a plain-language page and applies
@@ -40,8 +41,17 @@ from nmr.agent.loop import LoopConfig, ResearchLoop, default_paths  # noqa: E402
 from nmr.agent.notebook import NicheGrid, Notebook, leaderboard_lines  # noqa: E402
 from nmr.agent.researcher import (  # noqa: E402
     DEFAULT_AGY_TIMEOUT,
+    QuotaExhausted,
+    ScriptedResearcher,
     build_researcher,
 )
+from nmr.agent.tuning import DEFAULT_TUNING_BUDGET_S  # noqa: E402
+
+
+#: Exit code for "stopped because the quota ran out". It is not a failure:
+#: nothing is wrong with the harness, the model or the idea, and the same
+#: command works again once the window reopens.
+QUOTA_EXIT_CODE = 7
 
 
 def harness(args, paths) -> int:
@@ -76,11 +86,16 @@ def harness(args, paths) -> int:
         harness_paths,
         run_tests=not args.harness_skip_tests,
     )
-    from nmr.agent.researcher import QuotaExhausted, ResearcherFailed
+    from nmr.agent.researcher import ResearcherFailed
 
     try:
         proposal, verdict = run.propose()
-    except (ResearcherFailed, QuotaExhausted, RuntimeError) as error:
+    except QuotaExhausted as error:
+        print(f"out of quota, so no harness run happened: {error}")
+        print(f"The quota comes back at {error.when()}. "
+              "Nothing was recorded; ask for the same run again then.")
+        return QUOTA_EXIT_CODE
+    except (ResearcherFailed, RuntimeError) as error:
         print(f"no harness proposal: {error}")
         return 1
     if proposal is None:
@@ -117,6 +132,10 @@ def main(argv: list[str] | None = None) -> int:
                              "(antigravity default: %d)" % DEFAULT_AGY_TIMEOUT)
     parser.add_argument("--trials", type=int, default=6,
                         help="hyperparameter trials per experiment")
+    parser.add_argument("--tuning-budget", type=float,
+                        default=DEFAULT_TUNING_BUDGET_S,
+                        help="wall-clock seconds for hyperparameter tuning "
+                             "per run (0 = unlimited)")
     parser.add_argument("--test-limit", type=int, default=0,
                         help="score on only the first N test spectra")
     parser.add_argument("--search-sample", type=int, default=0,
@@ -126,6 +145,38 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--confirm", metavar="MODEL", default=None,
                         help="re-score a model on the whole frozen test set "
                              "and exit")
+    parser.add_argument("--crossover", action="store_true",
+                        help="run a crossover experiment: hand the researcher "
+                             "the code and scores of the two best models in "
+                             "the notebook and ask for one model combining "
+                             "what worked in both")
+    parser.add_argument("--crossover-models", nargs=2,
+                        metavar=("MODEL_A", "MODEL_B"), default=None,
+                        help="cross-breed two specific scored models from the "
+                             "notebook instead of picking the top two "
+                             "automatically")
+    parser.add_argument("--crossover-distinct-niches", action="store_true",
+                        help="when auto-selecting crossover parents, require "
+                             "the second parent to come from a different niche")
+    parser.add_argument("--pool", nargs="+", metavar="MODEL_OR_FILE",
+                        default=None,
+                        help="pool the saved guesses of two or more models "
+                             "(notebook model names or .jsonl files) into one "
+                             "consensus top-5 list")
+    parser.add_argument("--pool-top", type=int, default=0, metavar="N",
+                        help="pool the saved guesses of the top N distinct "
+                             "scored models in the notebook")
+    parser.add_argument("--pool-name", default=None,
+                        help="name for the pooled ensemble run")
+    parser.add_argument("--pool-out", default=None,
+                        help="where to write the pooled guesses .jsonl file")
+    parser.add_argument("--pool-weights", nargs="+", type=float, default=None,
+                        help="optional per-model weights matching --pool")
+    parser.add_argument("--pool-score", action=argparse.BooleanOptionalAction,
+                        default=True,
+                        help="score the pooled guesses with the fixed scorer "
+                             "(default on); --no-pool-score only writes the "
+                             "pooled guesses file")
     parser.add_argument("--sanity-filter", action=argparse.BooleanOptionalAction,
                         default=True,
                         help="apply the hard chemistry filter to every "
@@ -176,13 +227,57 @@ def main(argv: list[str] | None = None) -> int:
             or args.harness_effect):
         return harness(args, paths)
 
+    if (args.pool or args.pool_top) and not args.pool_score:
+        return pool_command(args, paths)
+
     for path in (paths.train, paths.test):
         if not path.exists():
             print(f"missing {path}; run scripts/build_datasets.py first")
             return 1
 
     with status.console_log(ROOT):
+        if args.pool or args.pool_top:
+            return pool_command(args, paths)
         return research(args, paths)
+
+
+def pool_command(args, paths) -> int:
+    """Pool saved guesses from several models, optionally scoring the result."""
+    loop = ResearchLoop(
+        researcher=ScriptedResearcher(),
+        paths=paths,
+        config=LoopConfig(
+            test_limit=args.test_limit,
+            sanity_filter=args.sanity_filter,
+        ),
+    )
+    written, stats, entry = loop.pool(
+        args.pool,
+        top_n=args.pool_top,
+        name=args.pool_name,
+        weights=args.pool_weights,
+        output_path=args.pool_out,
+        score=args.pool_score,
+    )
+    if entry is not None:
+        m = entry.test_metrics
+        print(
+            f"{entry.model_name}: top5_2d={m.get('top5_2d', 0.0):.4f} "
+            f"top5={m.get('top5', 0.0):.4f} "
+            f"tanimoto={m.get('mean_best_of_5_tanimoto', 0.0):.3f} "
+            f"on {entry.test_spectra} spectra "
+            + ("(confirmed)" if entry.confirmed else "(sample, not confirmed)")
+        )
+        if args.publish:
+            print("  " + status.report(ROOT, branch=args.branch,
+                                       remote=args.remote))
+    else:
+        print(
+            f"wrote pooled guesses for {stats.n_spectra} spectra "
+            f"({stats.n_models} models, top-1 agreement "
+            f"{stats.top1_agreement_rate * 100:.1f}%) to {written}"
+        )
+    return 0
 
 
 def research(args, paths) -> int:
@@ -199,6 +294,12 @@ def research(args, paths) -> int:
 
     try:
         return run_loop(args, paths, researcher, push)
+    except QuotaExhausted as error:
+        # A single run (a crossover or a confirmation) that never got an
+        # answer. No traceback: nothing broke.
+        print(quota_message(error, 0, args))
+        push()
+        return QUOTA_EXIT_CODE
     except (Exception, KeyboardInterrupt):  # Ctrl-C included: say why it stopped, then stop
         traceback.print_exc()
         push()
@@ -216,6 +317,7 @@ def run_loop(args, paths, researcher, push) -> int:
             explore_every=args.explore_every,
             search_sample=args.search_sample,
             sanity_filter=args.sanity_filter,
+            tuning_budget_s=args.tuning_budget,
         ),
     )
     if args.confirm:
@@ -224,6 +326,33 @@ def run_loop(args, paths, researcher, push) -> int:
         print(f"{entry.model_name}: top5={entry.test_metrics.get('top5', 0):.4f} "
               f"tanimoto={entry.test_metrics.get('mean_best_of_5_tanimoto', 0):.3f} "
               f"on all {entry.test_spectra} frozen test spectra")
+        return 0
+
+    if args.crossover or args.crossover_models:
+        entry = loop.crossover(
+            model_names=args.crossover_models,
+            distinct_niches=args.crossover_distinct_niches,
+        )
+        push(entry)
+        if entry.status == "scored":
+            m = entry.test_metrics
+            print(
+                f"{entry.model_name}: "
+                f"top5_2d={m.get('top5_2d', m.get('top5', 0.0)):.4f} "
+                f"top5={m.get('top5', 0.0):.4f} "
+                f"tanimoto={m.get('mean_best_of_5_tanimoto', 0.0):.3f}"
+                + (
+                    ""
+                    if entry.confirmed
+                    else f" (sample of {entry.test_spectra}; confirm with "
+                         f"--confirm {entry.model_name})"
+                )
+            )
+        else:
+            print(
+                f"{entry.model_name}: {entry.status}"
+                + (f" ({entry.error})" if entry.error else "")
+            )
         return 0
 
     entries = loop.run(on_run=push)
@@ -235,7 +364,39 @@ def run_loop(args, paths, researcher, push) -> int:
               + ("" if entry.confirmed
                  else f" (sample of {entry.test_spectra}; confirm with "
                       f"--confirm {entry.model_name})"))
+    if loop.quota_stop is not None:
+        print(quota_message(loop.quota_stop, loop.runs_left, args))
+        return QUOTA_EXIT_CODE
     return 0
+
+
+def quota_message(error, runs_left: int, args) -> str:
+    """What to say when a batch stopped because the quota ran out.
+
+    It says what was not done, when the quota is back as a clock time, and the
+    command that asks for the rest, so nothing has to be worked out by hand.
+    """
+    if runs_left <= 0:
+        return "\n".join([
+            "",
+            "Out of quota, so nothing was asked of the researcher. Nothing "
+            "was recorded and this is not a harness fault.",
+            f"The quota comes back at {error.when()}; the same command works "
+            "again then.",
+        ])
+    rest = ["python scripts/run_agent.py", f"--runs {runs_left}"]
+    if args.researcher != "auto":
+        rest.append(f"--researcher {args.researcher}")
+    if args.search_sample:
+        rest.append(f"--search-sample {args.search_sample}")
+    return "\n".join([
+        "",
+        f"Out of quota, so the batch stopped with {runs_left} of "
+        f"{args.runs} runs not started. Nothing was recorded for them, no "
+        "idea was used, and this is not a harness fault.",
+        f"The quota comes back at {error.when()}. Ask for the rest then:",
+        "  " + " ".join(rest),
+    ])
 
 
 if __name__ == "__main__":

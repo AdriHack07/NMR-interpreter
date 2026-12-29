@@ -19,7 +19,7 @@ One per `##` heading, same as `ideas/inbox.md`.
 
 ---
 
-## [ ] Stop burning runs when the researcher is out of quota
+## [x] Stop burning runs when the researcher is out of quota
 
 On 27 December a `--runs 6` batch lost four of its six runs to one thing. Run 3
 came back with `RESOURCE_EXHAUSTED` — "out of quota for this window, resets in
@@ -51,6 +51,19 @@ One detail worth looking at: the first of the four, `20261227-184702`, took 905
 seconds to come back out of quota, while the next three took 10, 4 and 3
 seconds. Something retried for fifteen minutes before giving up. Find out what,
 and say whether it should retry at all on this particular error.
+
+**Built directly on 29 December, not by a harness run.** A quota refusal now
+raises `QuotaExhausted` out of `run_once` with the reset time read off the
+refusal, writes nothing to the notebook and spends no idea; `--runs N` stops
+the batch and prints the runs left, the clock time the window reopens and the
+command that asks for the rest; the driver waits until that time and falls back
+to the doubling wait only when the refusal states none.
+
+On the 905 seconds: nothing in this repository retried. `generate` makes one
+`agy -p` call and the only retry loop in the harness is the Gemini REST
+backend, which was not in use. The time was spent inside `agy` itself, which
+retries internally before surfacing `RESOURCE_EXHAUSTED`. That is not ours to
+turn off, and it now happens once per batch instead of four times.
 
 ## [ ] Say where the hours go, and keep a run inside a time budget
 

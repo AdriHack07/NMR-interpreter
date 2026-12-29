@@ -76,6 +76,13 @@ class DriverConfig:
     #: up to. A five-hour AI Pro window is the thing being waited out.
     quota_wait: float = 900.0
     max_quota_wait: float = 7200.0
+    #: Added to a stated reset time before trying again, so the first call
+    #: after the window reopens is not a minute early.
+    quota_margin: float = 120.0
+    #: A stated reset time longer than this is not believed, and the doubling
+    #: guess is used instead. A five-hour window plus a weekly cap cannot
+    #: honestly be more than a few days.
+    max_stated_reset: float = 7 * 24 * 3600.0
     #: Breather between cycles, mostly so a pathological fast-failure loop
     #: cannot spin.
     pause: float = 5.0
@@ -98,6 +105,8 @@ class DriverState:
     scored_runs: int = 0
     failure_streak: int = 0
     quota_pauses: int = 0
+    #: When the quota is expected back, while the driver is waiting for it.
+    quota_resets_at: str | None = None
     ideas_added: int = 0
     proposals_accepted: int = 0
     last_kind: str = ""
@@ -227,6 +236,9 @@ class Driver:
     # -- one cycle -----------------------------------------------------------
 
     def model_run(self) -> str:
+        # A quota refusal comes back out of `run_once` as QuotaExhausted and
+        # writes no entry: it is not a failure, so the failure streak, the
+        # run count and the idea queue are all left exactly as they were.
         entry = self.loop.run_once(run_index=self.state.model_runs)
         self.state.model_runs += 1
         if entry.status == STATUS_SCORED:
@@ -234,8 +246,6 @@ class Driver:
             self.state.failure_streak = 0
         else:
             self.state.failure_streak += 1
-        if entry.status == STATUS_SKIPPED and "quota" in (entry.error or "").lower():
-            raise QuotaExhausted(entry.error or "out of quota")
         return (f"{entry.model_name}: {entry.status}"
                 + (f" ({entry.error[:80]})" if entry.error else ""))
 
@@ -383,12 +393,35 @@ class Driver:
                 except QuotaExhausted as error:
                     self.state.quota_pauses += 1
                     self.state.last_error = f"out of quota: {_line(str(error))}"
-                    self.state.note(f"out of quota, waiting {wait / 60:.0f} min")
-                    print(f"  out of quota. Waiting {wait / 60:.0f} minutes and "
-                          "trying again; nothing is lost.")
+                    # The refusal usually states when the window reopens, so
+                    # wait exactly that long. Only when it does not is the
+                    # doubling guess used, and the guess keeps doubling only
+                    # while nothing states a time.
+                    stated = error.resets_in_s
+                    if stated is not None and stated > self.config.max_stated_reset:
+                        print(f"  the refusal says the quota returns in "
+                              f"{stated / 3600:.0f} h, which is too long to "
+                              "believe; waiting the usual way instead.")
+                        stated = None
+                    if stated is not None:
+                        sleep_for = stated + self.config.quota_margin
+                        self.state.quota_resets_at = _stamp(error.resets_at)
+                        print(f"  out of quota until {error.when()}. Waiting "
+                              "until then; nothing is lost.")
+                        self.state.note(
+                            f"out of quota until {self.state.quota_resets_at}")
+                    else:
+                        sleep_for = wait
+                        self.state.quota_resets_at = None
+                        print(f"  out of quota, and the refusal did not say "
+                              f"when it clears. Waiting {wait / 60:.0f} "
+                              "minutes and trying again; nothing is lost.")
+                        self.state.note(
+                            f"out of quota, waiting {wait / 60:.0f} min")
+                        wait = min(wait * 2, self.config.max_quota_wait)
                     self.report()
-                    self.sleep(wait)
-                    wait = min(wait * 2, self.config.max_quota_wait)
+                    self.sleep(sleep_for)
+                    self.state.quota_resets_at = None
                     continue
                 except KeyboardInterrupt:
                     raise
@@ -436,6 +469,13 @@ class Driver:
 
 def _now() -> str:
     return time.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def _stamp(when: float | None) -> str | None:
+    """A moment in the future as a local timestamp, for the status file."""
+    if when is None:
+        return None
+    return time.strftime("%Y-%m-%dT%H:%M:%S", time.localtime(when))
 
 
 def _line(text: str, limit: int = 200) -> str:
