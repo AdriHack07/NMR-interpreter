@@ -17,11 +17,18 @@ depends on an optional package. The frozen test set is never involved.
 from __future__ import annotations
 
 import random
+import time
 from dataclasses import dataclass
 from typing import Any, Callable, Sequence
 
 from ..data.schema import Record
 from ..eval.evaluate import evaluate
+
+#: Default wall-clock budget for inner-loop hyperparameter tuning (seconds).
+#: Fast models still run all trials; slow models stop cleanly before starting
+#: another trial projected to exceed this cap instead of burning hours.
+DEFAULT_TUNING_BUDGET_S = 1200.0
+
 
 # What the inner loop maximises on the validation split, and what ranks the
 # leaderboard. Three things changed with scorer v2:
@@ -70,6 +77,9 @@ class TuningResult:
     best_value: float
     trials: int
     searcher: str
+    best_model: Any = None
+    elapsed_s: float = 0.0
+    stopped_early: bool = False
 
 
 def _sample(space: dict[str, tuple], rng: random.Random) -> dict[str, Any]:
@@ -101,14 +111,44 @@ def tune(
     seed: int = 0,
     validation_limit: int = 1500,
     on_trial: Callable[[int, dict, float], None] | None = None,
+    time_budget_s: float | None = None,
+    sanity_filter: bool = True,
+    clock: Callable[[], float] | None = None,
 ) -> TuningResult:
-    """Fit `build(**params)` on `train` and score it on `validation`."""
+    """Fit `build(**params)` on `train` and score it on `validation`.
+
+    Retains only the single winning fitted model in memory so the caller can
+    score it directly without fitting a second time. When `time_budget_s` is
+    positive, at least one trial always runs and tuning stops cleanly before
+    starting another trial that is projected to exceed the budget.
+    """
+    now = clock or time.monotonic
+    started = now()
     sample = list(validation[:validation_limit])
     if not space:
         model = build()
         model.fit(train)
-        value = objective_value(evaluate(model, sample, dataset_name="val").metrics)
-        return TuningResult({}, value, 1, "none")
+        value = objective_value(
+            evaluate(
+                model, sample, dataset_name="val", sanity_filter=sanity_filter
+            ).metrics
+        )
+        return TuningResult(
+            {},
+            value,
+            1,
+            "none",
+            best_model=model,
+            elapsed_s=max(0.0, now() - started),
+            stopped_early=False,
+        )
+
+    trials = max(1, int(trials))
+    budget = (
+        float(time_budget_s)
+        if time_budget_s is not None and time_budget_s > 0
+        else None
+    )
 
     try:
         import optuna
@@ -119,13 +159,38 @@ def tune(
         optuna = None
         searcher = "random"
 
+    completed = 0
+    stopped_early = False
+    best_params: dict[str, Any] = {}
+    best_value = float("-inf")
+    best_model: Any = None
+
     def score(params: dict[str, Any]) -> float:
+        nonlocal completed, best_params, best_value, best_model
         model = build(**params)
         model.fit(train)
-        return objective_value(evaluate(model, sample, dataset_name="val").metrics)
+        value = objective_value(
+            evaluate(
+                model, sample, dataset_name="val", sanity_filter=sanity_filter
+            ).metrics
+        )
+        completed += 1
+        if best_model is None or value > best_value:
+            best_value = float(value)
+            best_params = dict(params)
+            best_model = model
+        return value
+
+    def budget_exhausted() -> bool:
+        if budget is None or completed <= 0 or completed >= trials:
+            return False
+        elapsed = max(0.0, now() - started)
+        avg_trial = elapsed / completed
+        return elapsed >= budget or (elapsed + avg_trial) > budget
 
     if optuna is not None:
         def objective(trial):
+            nonlocal stopped_early
             params: dict[str, Any] = {}
             for name, spec in space.items():
                 kind, *rest = spec
@@ -146,26 +211,43 @@ def tune(
             value = score(params)
             if on_trial:
                 on_trial(trial.number, params, value)
+            if budget_exhausted():
+                stopped_early = True
+                trial.study.stop()
             return value
 
         study = optuna.create_study(
             direction="maximize", sampler=optuna.samplers.TPESampler(seed=seed)
         )
         study.optimize(objective, n_trials=trials)
-        return TuningResult(dict(study.best_params), float(study.best_value),
-                            trials, searcher)
+        return TuningResult(
+            best_params,
+            best_value,
+            completed,
+            searcher,
+            best_model=best_model,
+            elapsed_s=max(0.0, now() - started),
+            stopped_early=stopped_early,
+        )
 
     rng = random.Random(seed)
-    best_params: dict[str, Any] = {}
-    best_value = float("-inf")
     for index in range(trials):
         params = _sample(space, rng)
         value = score(params)
         if on_trial:
             on_trial(index, params, value)
-        if value > best_value:
-            best_params, best_value = params, value
-    return TuningResult(best_params, best_value, trials, searcher)
+        if budget_exhausted():
+            stopped_early = True
+            break
+    return TuningResult(
+        best_params,
+        best_value,
+        completed,
+        searcher,
+        best_model=best_model,
+        elapsed_s=max(0.0, now() - started),
+        stopped_early=stopped_early,
+    )
 
 
-__all__ = ["TuningResult", "objective_value", "tune"]
+__all__ = ["DEFAULT_TUNING_BUDGET_S", "TuningResult", "objective_value", "tune"]

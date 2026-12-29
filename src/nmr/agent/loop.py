@@ -21,13 +21,15 @@ nothing teaches the next run something.
 from __future__ import annotations
 
 import random
+import re
 import time
 import traceback
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 from typing import Callable, Sequence
 
 from ..data.schema import Record
+from ..eval import evaluate as _eval_module
 from ..eval.evaluate import evaluate, training_skeletons
 from ..registry import discover, experiments_dir, get_model
 from ..representations.inputs import available_inputs
@@ -43,6 +45,7 @@ from .notebook import (
     STATUS_SCORED,
     STATUS_SKIPPED,
     leaderboard_lines,
+    scorer_version_of,
 )
 
 #: Model name given to a run that never got a proposal, so it is a real name in
@@ -62,7 +65,25 @@ from .researcher import (
     Researcher,
     ResearcherFailed,
 )
-from .tuning import tune
+from .crossover import (
+    DEFAULT_COMPACT_CODE_CHARS,
+    DEFAULT_MAX_CODE_CHARS,
+    ParentModel,
+    crossover_notes,
+    format_crossover_prompt,
+    select_parents,
+)
+from .ensemble import (
+    PoolConfig,
+    PoolStats,
+    PooledPredictionsModel,
+    default_pool_name,
+    pool_prediction_files,
+    resolve_prediction_path,
+    select_notebook_entries,
+)
+from .predictions import RecordingModel, prediction_path, save_predictions
+from .tuning import DEFAULT_TUNING_BUDGET_S, tune
 
 
 @dataclass
@@ -74,6 +95,7 @@ class LoopPaths:
     leaderboard: Path
     inbox: Path
     reports: Path
+    predictions: Path | None = None
 
 
 @dataclass
@@ -95,6 +117,86 @@ class LoopConfig:
     #: every candidate before it is ranked. Off reproduces scorer v2 exactly,
     #: which is how the filter's effect on a model is measured.
     sanity_filter: bool = True
+    #: Refuse to score if the active scorer is older than this version.
+    #: None checks against `SCORER_VERSION` in `src/nmr/eval/evaluate.py`
+    #: and the highest scorer version already in the notebook.
+    min_scorer_version: int | None = None
+    #: Wall-clock seconds allowed for inner-loop hyperparameter tuning per run.
+    #: At least one trial always runs; further trials are skipped once another
+    #: trial is projected to exceed this budget. 0 disables the cap.
+    tuning_budget_s: float = DEFAULT_TUNING_BUDGET_S
+
+
+class StaleScorerError(RuntimeError):
+    """Raised when the running process would score with an outdated scorer."""
+
+
+_SCORER_VERSION_RE = re.compile(r"^SCORER_VERSION\s*=\s*(\d+)", re.M)
+
+
+def declared_scorer_version(roots: Sequence[Path] = ()) -> int:
+    """Read `SCORER_VERSION` from the checked-out `src/nmr/eval/evaluate.py`.
+
+    Reading the file on disk catches a long-running process whose in-memory
+    scorer is older than the checked-out code (for instance after a `git pull`)
+    as well as a stale installed package sitting ahead of the working copy.
+    """
+    candidates: list[Path] = [
+        Path(__file__).resolve().parents[1] / "eval" / "evaluate.py",
+    ]
+    for root in roots:
+        candidates.append(Path(root) / "src" / "nmr" / "eval" / "evaluate.py")
+    module_file = getattr(_eval_module, "__file__", None)
+    if module_file:
+        candidates.append(Path(module_file))
+
+    versions: list[int] = []
+    seen: set[Path] = set()
+    for path in candidates:
+        try:
+            resolved = path.resolve()
+        except OSError:
+            continue
+        if resolved in seen or not resolved.is_file():
+            continue
+        seen.add(resolved)
+        try:
+            match = _SCORER_VERSION_RE.search(resolved.read_text())
+        except OSError:
+            continue
+        if match:
+            versions.append(int(match.group(1)))
+    if versions:
+        return max(versions)
+    return int(getattr(_eval_module, "SCORER_VERSION", 1))
+
+
+def _record_scorer_in_status(
+    results_dir: Path, version: int, sanity_filter: bool
+) -> None:
+    """Note the active scorer version in `results/status.json` before tuning.
+
+    `status.py` is protected, so this updates only the scorer fields while
+    leaving every other field in `status.json` untouched.
+    """
+    import json
+
+    status_path = results_dir / "status.json"
+    data: dict = {}
+    if status_path.exists():
+        try:
+            loaded = json.loads(status_path.read_text())
+            if isinstance(loaded, dict):
+                data = loaded
+        except (OSError, json.JSONDecodeError):
+            data = {}
+    data["scorer_version"] = version
+    data["sanity_filter"] = bool(sanity_filter)
+    try:
+        status_path.parent.mkdir(parents=True, exist_ok=True)
+        status_path.write_text(json.dumps(data, indent=2, sort_keys=True) + "\n")
+    except OSError:
+        pass
 
 
 class ResearchLoop:
@@ -155,6 +257,63 @@ class ResearchLoop:
             self._sample = rng.sample(test, n)
         return self._sample
 
+    # -- scorer check --------------------------------------------------------
+
+    def verify_scorer(self) -> int:
+        """Return the active scorer version, or stop if the working copy is stale.
+
+        Compares the scorer loaded in memory against `SCORER_VERSION` in the
+        checked-out `src/nmr/eval/evaluate.py`, the highest scorer version
+        already recorded in the notebook, and `config.min_scorer_version`.
+        When the versions match, this does one small file read and returns
+        quietly.
+        """
+        loaded = int(getattr(_eval_module, "SCORER_VERSION", 1))
+        resolved_notebook = self.paths.notebook.resolve()
+        roots = (
+            [resolved_notebook.parents[1]]
+            if len(resolved_notebook.parents) > 1
+            else []
+        )
+        declared = declared_scorer_version(roots)
+        notebook_max = max(
+            (scorer_version_of(e) for e in self.notebook.scored()),
+            default=0,
+        )
+        minimum = self.config.min_scorer_version or 0
+        required = max(declared, notebook_max, minimum)
+        if loaded < required:
+            reasons: list[str] = []
+            if loaded < declared:
+                reasons.append(
+                    f"the checked-out code declares scorer v{declared}"
+                )
+            if loaded < notebook_max:
+                reasons.append(
+                    f"the notebook already has runs scored with scorer "
+                    f"v{notebook_max}"
+                )
+            if minimum and loaded < minimum:
+                reasons.append(
+                    f"this run requires at least scorer v{minimum}"
+                )
+            raise StaleScorerError(
+                f"the working copy is stale: this run would score with "
+                f"scorer v{loaded}, but {'; '.join(reasons)}. "
+                "Update the working copy (git pull) and restart the loop "
+                "instead of producing incomparable numbers."
+            )
+        return loaded
+
+    def _announce_scorer(self, version: int) -> None:
+        """State the scorer version before tuning starts, on the console
+        and in `results/status.json`."""
+        filter_state = "on" if self.config.sanity_filter else "off"
+        print(f"  scorer: v{version} (sanity filter {filter_state})")
+        _record_scorer_in_status(
+            self.paths.notebook.parent, version, self.config.sanity_filter
+        )
+
     # -- one run -------------------------------------------------------------
 
     def context(self, run_index: int, idea: Idea | None) -> Context:
@@ -187,17 +346,102 @@ class ResearchLoop:
             ),
         )
 
-    def run_once(self, run_index: int = 0) -> Entry:
+    def crossover_context(
+        self,
+        parents: tuple[ParentModel, ParentModel],
+        *,
+        max_code_chars: int = DEFAULT_MAX_CODE_CHARS,
+        compact_code_chars: int = DEFAULT_COMPACT_CODE_CHARS,
+        root: Path | None = None,
+    ) -> Context:
+        ctx = self.context(0, None)
+        ctx.explore = False
+        ctx.crossover_prompt = format_crossover_prompt(
+            parents, max_code_chars=max_code_chars, root=root
+        )
+        ctx.crossover_compact_prompt = format_crossover_prompt(
+            parents, max_code_chars=compact_code_chars, root=root
+        )
+        return ctx
+
+    def crossover(
+        self,
+        model_names: Sequence[str] | None = None,
+        *,
+        distinct_niches: bool = False,
+        confirmed_only: bool = False,
+        max_code_chars: int = DEFAULT_MAX_CODE_CHARS,
+        compact_code_chars: int = DEFAULT_COMPACT_CODE_CHARS,
+    ) -> Entry:
+        """Cross-breed two strong models from the notebook into one new model.
+
+        Selects the two highest-scoring distinct models (or `model_names` when
+        specified), hands their scores and source code to the researcher, and
+        runs the resulting child through the same guardrails, tuning, scoring,
+        prediction saving and notebook recording as a normal model run.
+        """
+        self.verify_scorer()
+        if not getattr(self.researcher, "consumes_ideas", True):
+            raise ResearcherFailed(
+                f"{getattr(self.researcher, 'name', 'this researcher')} cannot "
+                "run a crossover; use --researcher antigravity or gemini"
+            )
+        resolved_notebook = self.paths.notebook.resolve()
+        root = (
+            resolved_notebook.parents[1]
+            if len(resolved_notebook.parents) > 1
+            else None
+        )
+        parents = select_parents(
+            self.notebook,
+            model_names=model_names,
+            distinct_niches=distinct_niches,
+            confirmed_only=confirmed_only,
+            root=root,
+        )
+        print(
+            f"  cross-breeding {parents[0].model_name} "
+            f"({parents[0].score:.4f}) + {parents[1].model_name} "
+            f"({parents[1].score:.4f})"
+        )
+        ctx = self.crossover_context(
+            parents,
+            max_code_chars=max_code_chars,
+            compact_code_chars=compact_code_chars,
+            root=root,
+        )
+        return self.run_once(
+            0,
+            _context=ctx,
+            _idea_source="crossover",
+            _extra_notes=crossover_notes(parents),
+        )
+
+    def run_once(
+        self,
+        run_index: int = 0,
+        *,
+        _context: Context | None = None,
+        _idea_source: str | None = None,
+        _extra_notes: str = "",
+    ) -> Entry:
+        self.verify_scorer()
         started = time.time()
         idea = None
-        if getattr(self.researcher, "consumes_ideas", True):
-            idea = self.inbox.next_idea()
-            if idea:
-                print(f"  working on your idea: {idea.title}")
-        elif self.inbox.pending():
-            print(f"  {len(self.inbox.pending())} of your ideas are waiting for "
-                  "a real researcher; this run uses the seed bank instead")
-        context = self.context(run_index, idea)
+        if _context is None:
+            if getattr(self.researcher, "consumes_ideas", True):
+                idea = self.inbox.next_idea()
+                if idea:
+                    print(f"  working on your idea: {idea.title}")
+            elif self.inbox.pending():
+                print(
+                    f"  {len(self.inbox.pending())} of your ideas are waiting for "
+                    "a real researcher; this run uses the seed bank instead"
+                )
+            context = self.context(run_index, idea)
+        else:
+            context = _context
+        idea_source = _idea_source or ("user" if idea else "agent")
 
         run_id = _run_id()
         try:
@@ -220,12 +464,17 @@ class ResearchLoop:
                     model_name=f"{NO_PROPOSAL_PREFIX}{run_id}",
                     status=status,
                     error=reason,
+                    notes=_extra_notes,
                     researcher=getattr(self.researcher, "name", "unknown"),
                     idea_id=idea.slug if idea else None,
-                    idea_source="user" if idea else "agent",
+                    idea_source=idea_source,
                     duration_s=round(time.time() - started, 1),
                 )
             )
+
+        notes = proposal.notes.strip()
+        if _extra_notes:
+            notes = f"{notes} ({_extra_notes})" if notes else _extra_notes
 
         entry = Entry(
             run_id=run_id,
@@ -233,10 +482,10 @@ class ResearchLoop:
             model_name=proposal.model_name,
             status=STATUS_BROKEN,
             niche=proposal.niche,
-            notes=proposal.notes,
+            notes=notes,
             researcher=proposal.researcher or getattr(self.researcher, "name", "?"),
             idea_id=idea.slug if idea else None,
-            idea_source="user" if idea else "agent",
+            idea_source=idea_source,
         )
 
         verdict = guardrails.check(proposal.code)
@@ -257,24 +506,44 @@ class ResearchLoop:
             print(f"  {entry.error}")
             return self._finish(entry, idea, started)
 
+        scorer_version = self.verify_scorer()
+        self._announce_scorer(scorer_version)
         train, validation, test = self.data()
         try:
+            fitted = None
             space = getattr(model_class, "SEARCH_SPACE", None)
             if space and validation:
+                budget_note = (
+                    f", budget {self.config.tuning_budget_s:.0f}s"
+                    if self.config.tuning_budget_s > 0
+                    else ""
+                )
                 print(f"  tuning {len(space)} hyperparameters on "
-                      f"{len(validation)} validation spectra")
+                      f"{len(validation)} validation spectra "
+                      f"(up to {self.config.trials} trials{budget_note})")
                 result = tune(
                     model_class, train, validation, space,
                     trials=self.config.trials,
+                    time_budget_s=self.config.tuning_budget_s,
+                    sanity_filter=self.config.sanity_filter,
                     on_trial=lambda i, p, v: print(f"    trial {i}: {v:.4f} {p}"),
                 )
                 entry.hyperparameters = result.best_params
-                entry.val_metrics = {"objective": result.best_value,
-                                     "trials": float(result.trials)}
+                entry.val_metrics = {
+                    "objective": result.best_value,
+                    "trials": float(result.trials),
+                    "tuning_seconds": round(result.elapsed_s, 1),
+                }
+                fitted = result.best_model
+                stopped = ", stopped at budget" if result.stopped_early else ""
                 print(f"  best on validation: {result.best_value:.4f} "
-                      f"({result.searcher})")
-            model = model_class(**entry.hyperparameters)
-            model.fit(train)
+                      f"({result.searcher}, {result.trials}/{self.config.trials} "
+                      f"trials in {result.elapsed_s:.0f}s{stopped})")
+            if fitted is None:
+                fitted = model_class(**entry.hyperparameters)
+                fitted.fit(train)
+            recorder = RecordingModel(fitted)
+            model = recorder
             scored_on = self.test_for_search(test)
             entry.test_spectra = len(scored_on)
             entry.confirmed = (len(scored_on) == len(test)
@@ -286,10 +555,27 @@ class ResearchLoop:
                               dataset_name=Path(self.paths.test).stem,
                               known_skeletons=self.known_skeletons(),
                               sanity_filter=self.config.sanity_filter)
+            reported_version = int(
+                report.metrics.get("scorer_version", 1) or 1
+            )
+            if reported_version < scorer_version:
+                raise StaleScorerError(
+                    f"the working copy is stale: evaluate() returned scorer "
+                    f"v{reported_version}, expected at least "
+                    f"v{scorer_version}. Update the working copy (git pull) "
+                    "and restart the loop."
+                )
+            entry.predictions_path = str(
+                self._save_predictions(
+                    entry.run_id, entry.model_name, scored_on, recorder, fitted
+                )
+            )
             entry.strata = report.strata
             entry.test_metrics = report.metrics
             entry.status = STATUS_SCORED
             self._append_leaderboard(entry)
+        except StaleScorerError:
+            raise
         except Exception:  # noqa: BLE001 - a broken model must not stop the loop
             entry.error = traceback.format_exc(limit=3)[-600:]
             print(f"  the model failed while running:\n{entry.error}")
@@ -321,17 +607,32 @@ class ResearchLoop:
         )
         if previous is None:
             raise ValueError(f"{model_name} has never been scored")
+        scorer_version = self.verify_scorer()
+        self._announce_scorer(scorer_version)
         discover()
         model_class = get_model(model_name)
         train, _validation, test = self.data()
-        model = model_class(**previous.hyperparameters)
-        model.fit(train)
+        fitted = model_class(**previous.hyperparameters)
+        fitted.fit(train)
+        recorder = RecordingModel(fitted)
+        model = recorder
         print(f"  confirming {model_name} on all {len(test)} frozen test spectra")
         report = evaluate(model, test, dataset_name=Path(self.paths.test).stem,
                           known_skeletons=self.known_skeletons(),
                           sanity_filter=self.config.sanity_filter)
+        reported_version = int(report.metrics.get("scorer_version", 1) or 1)
+        if reported_version < scorer_version:
+            raise StaleScorerError(
+                f"the working copy is stale: evaluate() returned scorer "
+                f"v{reported_version}, expected at least v{scorer_version}. "
+                "Update the working copy (git pull) and restart the loop."
+            )
+        run_id = _run_id()
+        pred_path = self._save_predictions(
+            run_id, model_name, test, recorder, fitted
+        )
         entry = Entry(
-            run_id=_run_id(),
+            run_id=run_id,
             hypothesis=previous.hypothesis,
             model_name=model_name,
             status=STATUS_SCORED,
@@ -341,6 +642,7 @@ class ResearchLoop:
             researcher=previous.researcher,
             hyperparameters=previous.hyperparameters,
             code_path=previous.code_path,
+            predictions_path=str(pred_path),
             test_metrics=report.metrics,
             test_spectra=len(test),
             confirmed=True,
@@ -349,7 +651,219 @@ class ResearchLoop:
         self._append_leaderboard(entry)
         return entry
 
+    def pool(
+        self,
+        sources: Sequence[str | Path] | None = None,
+        *,
+        top_n: int = 0,
+        name: str | None = None,
+        weights: Sequence[float] | None = None,
+        config: PoolConfig | None = None,
+        align: str = "intersection",
+        output_path: str | Path | None = None,
+        score: bool = True,
+        confirmed_only: bool = False,
+    ) -> tuple[Path, PoolStats, Entry | None]:
+        """Pool the saved guesses of several models into one consensus top-5 list.
+
+        `sources` may mix saved `.jsonl` prediction paths and model names from
+        the notebook; alternatively, `top_n` selects the top `N` distinct
+        scored models with saved guesses. When `score` is True, the pooled
+        guesses are evaluated through the unchanged scorer and written to the
+        notebook (and leaderboard if every spectrum in the evaluation set is
+        covered). When `score` is False, only the pooled guesses file is
+        written — pure arithmetic with no datasets loaded.
+        """
+        resolved_notebook = self.paths.notebook.resolve()
+        root = (
+            resolved_notebook.parents[1]
+            if len(resolved_notebook.parents) > 1
+            else None
+        )
+        pred_paths: list[Path] = []
+        source_models: list[str] = []
+
+        if sources:
+            named_models: list[str] = []
+            resolved_items: list[tuple[str, str | Path]] = []
+            for item in sources:
+                candidate_path = resolve_prediction_path(item, root)
+                if candidate_path.is_file():
+                    resolved_items.append(("file", candidate_path))
+                else:
+                    named_models.append(str(item))
+                    resolved_items.append(("model", str(item)))
+            selected_by_name: dict[str, Entry] = {}
+            if named_models:
+                selected_entries = select_notebook_entries(
+                    self.notebook,
+                    model_names=named_models,
+                    confirmed_only=confirmed_only,
+                    root=root,
+                )
+                selected_by_name = {
+                    e.model_name: e for e in selected_entries
+                }
+            for kind, value in resolved_items:
+                if kind == "file":
+                    path = Path(value)
+                    pred_paths.append(path)
+                    source_models.append(path.stem)
+                else:
+                    entry_match = selected_by_name[str(value)]
+                    pred_paths.append(
+                        resolve_prediction_path(
+                            entry_match.predictions_path or "", root
+                        )
+                    )
+                    source_models.append(entry_match.model_name)
+        elif top_n > 0:
+            entries = select_notebook_entries(
+                self.notebook,
+                top_n=top_n,
+                confirmed_only=confirmed_only,
+                root=root,
+            )
+            for item in entries:
+                pred_paths.append(
+                    resolve_prediction_path(item.predictions_path or "", root)
+                )
+                source_models.append(item.model_name)
+        else:
+            raise ValueError(
+                "pass at least two models or prediction files to pool, "
+                "or set top_n >= 2"
+            )
+
+        run_id = _run_id()
+        ensemble_name = name or default_pool_name(source_models)
+        out_path = (
+            Path(output_path)
+            if output_path is not None
+            else prediction_path(self._predictions_dir(), run_id, ensemble_name)
+        )
+        cfg = config or PoolConfig()
+        pooled, stats, written = pool_prediction_files(
+            pred_paths,
+            output_path=out_path,
+            weights=weights,
+            config=cfg,
+            align=align,
+            model_names=source_models,
+        )
+        assert written is not None
+        print(
+            f"  pooled {stats.n_models} models across {stats.n_spectra} spectra "
+            f"(top-1 agreement {stats.top1_agreement_rate * 100:.1f}%): {written}"
+        )
+        if not score:
+            return written, stats, None
+
+        scorer_version = self.verify_scorer()
+        self._announce_scorer(scorer_version)
+        started = time.time()
+        _train, _validation, eval_records = self.data()
+        scored_on = [r for r in eval_records if r.record_id in pooled]
+        if not scored_on:
+            raise ValueError(
+                "none of the pooled spectrum ids match the evaluation records"
+            )
+        model = PooledPredictionsModel(
+            pooled,
+            scored_on,
+            name=ensemble_name,
+            source_models=stats.source_models,
+            weights=weights,
+            config=cfg,
+        )
+        print(
+            f"  scoring pooled guesses {ensemble_name} on {len(scored_on)} "
+            + (
+                "spectra (full set)"
+                if len(scored_on) == len(eval_records)
+                and not self.config.test_limit
+                else f"of {len(eval_records)} spectra"
+            )
+        )
+        report = evaluate(
+            model,
+            scored_on,
+            dataset_name="pooled",
+            known_skeletons=self.known_skeletons(),
+            sanity_filter=self.config.sanity_filter,
+        )
+        reported_version = int(report.metrics.get("scorer_version", 1) or 1)
+        if reported_version < scorer_version:
+            raise StaleScorerError(
+                f"the working copy is stale: evaluate() returned scorer "
+                f"v{reported_version}, expected at least v{scorer_version}. "
+                "Update the working copy (git pull) and restart the loop."
+            )
+        confirmed = (
+            len(scored_on) == len(eval_records)
+            and not self.config.test_limit
+        )
+        hyperparams = asdict(cfg)
+        if weights is not None:
+            hyperparams["weights"] = [float(w) for w in weights]
+        entry = Entry(
+            run_id=run_id,
+            hypothesis=(
+                f"Consensus pool of {stats.n_models} models: "
+                f"{', '.join(stats.source_models)}"
+            ),
+            model_name=ensemble_name,
+            status=STATUS_SCORED,
+            niche=("pooled_predictions", "smiles", "ensemble"),
+            notes=(
+                f"pooled {stats.n_models} models "
+                f"({', '.join(stats.source_models)}); "
+                f"top-1 agreement {stats.top1_agreement_rate * 100:.1f}%"
+            ),
+            researcher="ensemble",
+            hyperparameters=hyperparams,
+            predictions_path=str(written),
+            test_metrics=report.metrics,
+            strata=report.strata,
+            test_spectra=len(scored_on),
+            confirmed=confirmed,
+            duration_s=round(time.time() - started, 1),
+        )
+        self.notebook.append(entry)
+        self._append_leaderboard(entry)
+        return written, stats, entry
+
     # -- helpers --------------------------------------------------------------
+
+    def _predictions_dir(self) -> Path:
+        return self.paths.predictions or (
+            self.paths.notebook.parent / "predictions"
+        )
+
+    def _save_predictions(
+        self,
+        run_id: str,
+        model_name: str,
+        records: Sequence[Record],
+        recorder: RecordingModel,
+        model,
+    ) -> Path:
+        path = prediction_path(self._predictions_dir(), run_id, model_name)
+        recorded = (
+            recorder.recorded
+            if len(recorder.recorded) == len(records)
+            else None
+        )
+        save_predictions(
+            path,
+            records,
+            recorded,
+            model=model,
+            sanity_filter=self.config.sanity_filter,
+            already_normalised=recorded is not None,
+        )
+        print(f"  saved guesses: {path}")
+        return path
 
     def _write_module(self, proposal: Proposal) -> Path:
         directory = experiments_dir()
@@ -405,7 +919,12 @@ class ResearchLoop:
             print(f"  your idea stays in the inbox: {idea.title} "
                   f"({entry.status})")
             return entry
-        best = max((e.score for e in self.notebook.scored()), default=0.0)
+        version = scorer_version_of(entry)
+        comparable = [
+            e for e in self.notebook.scored()
+            if scorer_version_of(e) == version
+        ]
+        best = max((e.score for e in comparable), default=0.0)
         report = write_report(self.paths.reports, idea, entry,
                               baseline_top5=max(0.0, best - 0.001))
         self.inbox.mark_done(idea, _outcome_line(entry))
@@ -447,4 +966,11 @@ def default_paths(root: Path) -> LoopPaths:
     )
 
 
-__all__ = ["LoopConfig", "LoopPaths", "ResearchLoop", "default_paths"]
+__all__ = [
+    "LoopConfig",
+    "LoopPaths",
+    "ResearchLoop",
+    "StaleScorerError",
+    "declared_scorer_version",
+    "default_paths",
+]
