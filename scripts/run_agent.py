@@ -41,10 +41,17 @@ from nmr.agent.loop import LoopConfig, ResearchLoop, default_paths  # noqa: E402
 from nmr.agent.notebook import NicheGrid, Notebook, leaderboard_lines  # noqa: E402
 from nmr.agent.researcher import (  # noqa: E402
     DEFAULT_AGY_TIMEOUT,
+    QuotaExhausted,
     ScriptedResearcher,
     build_researcher,
 )
 from nmr.agent.tuning import DEFAULT_TUNING_BUDGET_S  # noqa: E402
+
+
+#: Exit code for "stopped because the quota ran out". It is not a failure:
+#: nothing is wrong with the harness, the model or the idea, and the same
+#: command works again once the window reopens.
+QUOTA_EXIT_CODE = 7
 
 
 def harness(args, paths) -> int:
@@ -79,11 +86,16 @@ def harness(args, paths) -> int:
         harness_paths,
         run_tests=not args.harness_skip_tests,
     )
-    from nmr.agent.researcher import QuotaExhausted, ResearcherFailed
+    from nmr.agent.researcher import ResearcherFailed
 
     try:
         proposal, verdict = run.propose()
-    except (ResearcherFailed, QuotaExhausted, RuntimeError) as error:
+    except QuotaExhausted as error:
+        print(f"out of quota, so no harness run happened: {error}")
+        print(f"The quota comes back at {error.when()}. "
+              "Nothing was recorded; ask for the same run again then.")
+        return QUOTA_EXIT_CODE
+    except (ResearcherFailed, RuntimeError) as error:
         print(f"no harness proposal: {error}")
         return 1
     if proposal is None:
@@ -282,6 +294,12 @@ def research(args, paths) -> int:
 
     try:
         return run_loop(args, paths, researcher, push)
+    except QuotaExhausted as error:
+        # A single run (a crossover or a confirmation) that never got an
+        # answer. No traceback: nothing broke.
+        print(quota_message(error, 0, args))
+        push()
+        return QUOTA_EXIT_CODE
     except (Exception, KeyboardInterrupt):  # Ctrl-C included: say why it stopped, then stop
         traceback.print_exc()
         push()
@@ -346,7 +364,39 @@ def run_loop(args, paths, researcher, push) -> int:
               + ("" if entry.confirmed
                  else f" (sample of {entry.test_spectra}; confirm with "
                       f"--confirm {entry.model_name})"))
+    if loop.quota_stop is not None:
+        print(quota_message(loop.quota_stop, loop.runs_left, args))
+        return QUOTA_EXIT_CODE
     return 0
+
+
+def quota_message(error, runs_left: int, args) -> str:
+    """What to say when a batch stopped because the quota ran out.
+
+    It says what was not done, when the quota is back as a clock time, and the
+    command that asks for the rest, so nothing has to be worked out by hand.
+    """
+    if runs_left <= 0:
+        return "\n".join([
+            "",
+            "Out of quota, so nothing was asked of the researcher. Nothing "
+            "was recorded and this is not a harness fault.",
+            f"The quota comes back at {error.when()}; the same command works "
+            "again then.",
+        ])
+    rest = ["python scripts/run_agent.py", f"--runs {runs_left}"]
+    if args.researcher != "auto":
+        rest.append(f"--researcher {args.researcher}")
+    if args.search_sample:
+        rest.append(f"--search-sample {args.search_sample}")
+    return "\n".join([
+        "",
+        f"Out of quota, so the batch stopped with {runs_left} of "
+        f"{args.runs} runs not started. Nothing was recorded for them, no "
+        "idea was used, and this is not a harness fault.",
+        f"The quota comes back at {error.when()}. Ask for the rest then:",
+        "  " + " ".join(rest),
+    ])
 
 
 if __name__ == "__main__":

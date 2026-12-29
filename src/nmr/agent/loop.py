@@ -43,7 +43,6 @@ from .notebook import (
     STATUS_BROKEN,
     STATUS_REJECTED,
     STATUS_SCORED,
-    STATUS_SKIPPED,
     leaderboard_lines,
     scorer_version_of,
 )
@@ -216,6 +215,10 @@ class ResearchLoop:
         self._test: list[Record] | None = None
         self._sample: list[Record] | None = None
         self._known: set[str] | None = None
+        #: Set by `run` when a batch stopped because the quota ran out, with
+        #: the number of runs that were never started.
+        self.quota_stop: QuotaExhausted | None = None
+        self.runs_left: int = 0
 
     # -- data, loaded once ---------------------------------------------------
 
@@ -446,14 +449,21 @@ class ResearchLoop:
         run_id = _run_id()
         try:
             proposal = self.researcher.propose(context)
+        except QuotaExhausted as error:
+            # Out of quota is not a failed run. It says nothing about the
+            # researcher, the harness or the idea, so nothing is written to the
+            # notebook and the idea stays in the inbox: the caller stops and
+            # comes back when the window reopens.
+            print(f"  out of quota: {_short(str(error))}")
+            print(f"  the quota comes back at {error.when()}")
+            if idea:
+                print(f"  your idea stays in the inbox: {idea.title}")
+            raise
         except Exception as error:  # noqa: BLE001 - a bad run must not stop the loop
             # No proposal is not the same as a broken model, and it must not
             # cost Adrien an idea: the idea stays in the inbox for the next run.
-            status = (STATUS_SKIPPED if isinstance(error, QuotaExhausted)
-                      else STATUS_BROKEN)
-            reason = _short(f"{type(error).__name__}: {error}"
-                            if not isinstance(error, (QuotaExhausted, ResearcherFailed))
-                            else str(error))
+            reason = _short(str(error) if isinstance(error, ResearcherFailed)
+                            else f"{type(error).__name__}: {error}")
             print(f"  no usable proposal: {reason}")
             if idea:
                 print(f"  your idea stays in the inbox: {idea.title}")
@@ -462,7 +472,7 @@ class ResearchLoop:
                     run_id=run_id,
                     hypothesis="(no proposal)",
                     model_name=f"{NO_PROPOSAL_PREFIX}{run_id}",
-                    status=status,
+                    status=STATUS_BROKEN,
                     error=reason,
                     notes=_extra_notes,
                     researcher=getattr(self.researcher, "name", "unknown"),
@@ -583,13 +593,28 @@ class ResearchLoop:
         return self._finish(entry, idea, started)
 
     def run(self, on_run: Callable[[Entry], None] | None = None) -> list[Entry]:
-        """Every run in turn. `on_run` is called as each one finishes."""
+        """Every run in turn. `on_run` is called as each one finishes.
+
+        A quota refusal stops the batch there and then: the runs left are
+        reported with the time the quota comes back, so the same command can be
+        asked for again afterwards. `self.quota_stop` holds the refusal.
+        """
         entries = []
+        self.quota_stop = None
+        self.runs_left = 0
         for index in range(self.config.runs):
             print(f"run {index + 1} of {self.config.runs} "
                   f"({getattr(self.researcher, 'name', '?')})")
             started = time.time()
-            entry = self.run_once(index)
+            try:
+                entry = self.run_once(index)
+            except QuotaExhausted as error:
+                self.quota_stop = error
+                self.runs_left = self.config.runs - index
+                print(f"  stopping the batch: {self.runs_left} of "
+                      f"{self.config.runs} runs not started. Nothing was "
+                      "recorded for them and no idea was used.")
+                break
             entries.append(entry)
             print(f"  {entry.model_name}: {entry.status} "
                   f"in {time.time() - started:.0f}s")

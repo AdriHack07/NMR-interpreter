@@ -529,6 +529,15 @@ class GeminiResearcher:
                 if error.code not in (429, 500, 503):
                     detail = error.read().decode(errors="replace")[:500]
                     raise RuntimeError(f"Gemini HTTP {error.code}: {detail}") from error
+                if error.code == 429:
+                    # A per-minute limit is worth one more try; a window that
+                    # is spent is not. The body says which it is.
+                    detail = error.read().decode(errors="replace")[:1000]
+                    if attempt >= self.max_retries - 1:
+                        raise QuotaExhausted(
+                            f"{self.name} is out of quota: {_tail(detail)}",
+                            resets_in_s=parse_reset_seconds(detail),
+                        ) from None
                 time.sleep(delay)
                 delay *= 2
             except urllib.error.URLError as error:
@@ -625,9 +634,13 @@ class AntigravityResearcher:
                 f"{self.binary} did not answer within {effective_timeout:.0f}s"
             ) from None
         if done.returncode == self.QUOTA_EXIT_CODE:
+            # Read the reset time out of the whole refusal before `_tail`
+            # shortens it: the message keeps only the last 200 characters, and
+            # "Resets in 44h19m17s" is often not in them.
             raise QuotaExhausted(
                 f"{self.name} is out of quota for this window: "
-                f"{_tail(done.stderr)}"
+                f"{_tail(done.stderr)}",
+                resets_in_s=parse_reset_seconds(done.stderr),
             )
         if done.returncode != 0:
             raise ResearcherFailed(
@@ -682,8 +695,56 @@ class AntigravityResearcher:
         )
 
 
+#: "Resets in 44h19m17s", "resets in 2h5m", "Resets in 90s" — the shape
+#: Antigravity uses when it refuses with RESOURCE_EXHAUSTED.
+_RESETS_IN = re.compile(
+    r"resets?\s+in\s+(?:(\d+)\s*h)?\s*(?:(\d+)\s*m)?\s*(?:(\d+)\s*s)?",
+    re.IGNORECASE,
+)
+
+
+def parse_reset_seconds(text: str) -> float | None:
+    """Seconds until the quota comes back, read out of the refusal itself.
+
+    The refusal states it ("Resets in 44h19m17s"), so nothing has to guess.
+    Returns None when the text says nothing about a reset, which is the case
+    the callers have to keep working for: a quota error with no stated reset
+    time is still a quota error.
+    """
+    for match in _RESETS_IN.finditer(text or ""):
+        hours, minutes, seconds = (int(g) if g else 0 for g in match.groups())
+        total = hours * 3600 + minutes * 60 + seconds
+        if total:
+            return float(total)
+    return None
+
+
 class QuotaExhausted(RuntimeError):
-    """Raised when the researcher has no quota left in this window."""
+    """Raised when the researcher has no quota left in this window.
+
+    It carries when the quota comes back, so a caller can wait exactly that
+    long and say the time in words instead of leaving "44h19m17s" to be worked
+    out by hand. `resets_in_s` and `resets_at` are None when the refusal did
+    not say.
+    """
+
+    def __init__(self, message: str, resets_in_s: float | None = None) -> None:
+        super().__init__(message)
+        self.resets_in_s = resets_in_s
+        self.resets_at = (
+            time.time() + resets_in_s if resets_in_s is not None else None
+        )
+
+    def when(self) -> str:
+        """The reset time as a local clock time, for a human to read."""
+        if self.resets_at is None:
+            return "an unknown time (the refusal did not say)"
+        day = time.strftime("%a %d %b", time.localtime(self.resets_at))
+        clock = time.strftime("%H:%M", time.localtime(self.resets_at))
+        today = time.strftime("%a %d %b", time.localtime())
+        hours = (self.resets_in_s or 0) / 3600
+        where = clock if day == today else f"{clock} on {day}"
+        return f"{where} ({hours:.1f} h from now)"
 
 
 class ResearcherFailed(RuntimeError):
@@ -822,6 +883,7 @@ __all__ = [
     "Proposal",
     "QuotaExhausted",
     "ZERO_FLOOR",
+    "parse_reset_seconds",
     "Researcher",
     "ResearcherFailed",
     "ResearcherTimeout",
