@@ -19,6 +19,69 @@ One per `##` heading, same as `ideas/inbox.md`.
 
 ---
 
+## [ ] Stop burning runs when the researcher is out of quota
+
+On 27 December a `--runs 6` batch lost four of its six runs to one thing. Run 3
+came back with `RESOURCE_EXHAUSTED` — "out of quota for this window, resets in
+44h19m" — and the batch carried straight on: run 4 asked again 16 minutes
+later, run 5 fourteen seconds after that, run 6 eight seconds after that. Each
+one got the same answer, each one was written into the notebook as a failed run
+named `no_proposal_<id>`, and each one pushed a status update saying the loop
+was working. Three of Adrien's six runs were spent on questions whose answer was
+already known, and the notebook now carries four failures that say nothing
+about any model.
+
+The quota error even states when it clears. Use it:
+
+- treat an out-of-quota answer as a different thing from a failed proposal. It
+  is not the researcher getting the model wrong, so it should not be recorded
+  as a broken run, should not count towards the driver's three-failures rule,
+  and should not consume an idea;
+- when it happens in a `--runs N` batch, stop the batch then and there, and
+  print what is left to do and when the quota clears, so the whole batch can be
+  asked for again afterwards rather than re-planned;
+- read the reset time out of the error and say it as a wall-clock time in the
+  console and in the status file, instead of leaving "44h19m" to be worked out
+  by hand;
+- `scripts/run_forever.py` already doubles its wait when a cycle fails. Make it
+  wait until the stated reset time instead of guessing, and say in the
+  explanation what happens if no reset time can be read out.
+
+One detail worth looking at: the first of the four, `20261227-184702`, took 905
+seconds to come back out of quota, while the next three took 10, 4 and 3
+seconds. Something retried for fifteen minutes before giving up. Find out what,
+and say whether it should retry at all on this particular error.
+
+## [ ] Say where the hours go, and keep a run inside a time budget
+
+A run now takes between two and a half and three and three quarter hours
+(8,861s, 9,935s, 9,997s, 10,358s, 11,051s, 13,336s for the last six). Adrien's
+quota allows roughly three of those per window, so run time, not ideas, is what
+limits how much gets learned per day — and nothing in the notebook says which
+part of a run is spending it. Each run tunes 5 hyperparameters over 6 trials on
+4,070 validation spectra and then scores 4,000 test spectra, and those two
+phases are not timed separately.
+
+Build the measurement first:
+
+- record the time each phase takes — writing the proposal, each tuning trial,
+  the final scoring — in the notebook entry and in the console, so the next
+  decision about where to cut is made from numbers;
+- add a budget (an option, with a sane default) that a run is asked to keep to,
+  and make the loop trim the cheapest thing first when a run is on course to
+  overrun — most likely the number of tuning trials, since trial scores in the
+  last runs sit within about 0.02 of each other, which suggests six trials is
+  buying very little;
+- never trim the scoring sample to meet a budget. Two models scored on
+  different numbers of spectra cannot be compared, which is the one thing the
+  leaderboard has to get right.
+
+While you are in the console output: every run prints a PyTorch sparse-invariant
+warning from the generated model, which is harmless and buries the useful lines.
+Silence it where the generated code is imported.
+
+---
+
 ## [ ] Make a run refuse to score with the wrong scorer, and say which one it used
 
 Every one of the 14 scored runs in the notebook, the newest included, reports
@@ -47,9 +110,11 @@ Build the check:
 the explanation what the check does when the versions match, so the normal path
 is not made slower or louder.
 
-## [ ] Work out why 10 of the 24 runs produced nothing, and salvage the one fault that is left
+## [ ] Work out why 10 of the first 24 runs produced nothing, and salvage the one fault that is left
 
-Ten runs in the notebook never scored: two rejected, eight broken. Read them
+Ten of the first 24 runs never scored: two rejected, eight broken. (The notebook now
+holds 36 runs; the four failures after those ten are all out-of-quota, which is
+the separate item above.) Read them
 yourself and confirm or correct this reading before proposing anything —
 
 - the two rejected (`j_coupling_gnn`, `deepsets_fingerprint_ranker`, both 22
