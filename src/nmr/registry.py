@@ -19,6 +19,10 @@ from pathlib import Path
 from typing import Callable, Iterable, Type
 
 MODEL_REGISTRY: dict[str, Type] = {}
+#: Why `nmr.models.library` could not be imported, if it could not. The
+#: hand-built models need torch; the baselines and the harness do not, so a
+#: missing torch must not stop `discover()` from returning anything at all.
+_LIBRARY_IMPORT_ERROR: list[Exception] = []
 # Where the agent loop writes the models it invents.
 EXPERIMENTS_PACKAGE = "nmr.models.experiments"
 
@@ -45,6 +49,10 @@ def discover(extra_modules: Iterable[str] = ()) -> dict[str, Type]:
     """Import the baselines and every experiment module, so the registry is
     filled in. Safe to call more than once."""
     importlib.import_module("nmr.models.baselines")
+    try:
+        importlib.import_module("nmr.models.library")
+    except Exception as error:  # a missing optional dependency, e.g. torch
+        _LIBRARY_IMPORT_ERROR.append(error)
     try:
         package = importlib.import_module(EXPERIMENTS_PACKAGE)
     except ModuleNotFoundError:
