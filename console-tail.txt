@@ -1,14 +1,3 @@
-    trial 1: 0.0028 {'d_model': 192, 'learning_rate': 0.0018089982472563996, 'gen_weight': 0.3729382640905859, 'fwd_cos_weight': 1.0231159358023236, 'fwd_emd_weight': 2.308871297750292, 'temperature': 0.1443193935882999}
-    trial 2: 0.0021 {'d_model': 192, 'learning_rate': 0.0012262542119244567, 'gen_weight': 0.38806934285273703, 'fwd_cos_weight': 1.2225254007598803, 'fwd_emd_weight': 2.7920194371949107, 'temperature': 0.1553269955802615}
-    trial 3: 0.0015 {'d_model': 160, 'learning_rate': 0.0027671898485214772, 'gen_weight': 0.12376153757150529, 'fwd_cos_weight': 1.111936817062019, 'fwd_emd_weight': 1.6293652598544741, 'temperature': 0.14818606008674945}
-    trial 4: 0.0075 {'d_model': 160, 'learning_rate': 0.0015928308463375135, 'gen_weight': 0.36646646509066017, 'fwd_cos_weight': 0.9649202657732388, 'fwd_emd_weight': 2.3094943181898375, 'temperature': 0.04105561654171489}
-    trial 5: 0.0088 {'d_model': 160, 'learning_rate': 0.002322660405818108, 'gen_weight': 0.42918678905041097, 'fwd_cos_weight': 1.1454562392827867, 'fwd_emd_weight': 1.9752126409180575, 'temperature': 0.07331273906376311}
-  best on validation: 0.0088 (optuna)
-  scoring on 4000 of the 38918 frozen test spectra
-  rag_motif_seq2seq_elucidator: scored in 3197s
-  status pushed to research-status (f25d7939)
-run 3 of 7 (antigravity:gemini-4-neon)
-  tuning 6 hyperparameters on 4070 validation spectra
     trial 0: 0.3573 {'d_model': 192, 'learning_rate': 0.002304269725451422, 'fwd_cos_weight': 1.0403948646972072, 'fwd_emd_weight': 2.0049441187439188, 'peak_match_weight': 0.7198311734933264, 'gnn_clip_weight': 0.39067296619448083}
     trial 1: 0.3286 {'d_model': 192, 'learning_rate': 0.0019221707076189198, 'fwd_cos_weight': 1.2625525342743982, 'fwd_emd_weight': 2.2049003475305184, 'peak_match_weight': 0.669228964711056, 'gnn_clip_weight': 0.6590781510609635}
     trial 2: 0.3319 {'d_model': 192, 'learning_rate': 0.0014235964095648311, 'fwd_cos_weight': 1.2993578609931442, 'fwd_emd_weight': 2.678497826804716, 'peak_match_weight': 0.8655078963604323, 'gnn_clip_weight': 0.6882400882280202}
@@ -298,3 +287,14 @@ run 1 of 6 (antigravity:gemini-4-neon)
   saved guesses: ~/nmr-interpreter/results/predictions/20261230-221500-scaffold_piecewise_aliphatic_gnn_elucidator.jsonl
   report for you: ~/nmr-interpreter/ideas/reports/20261230-223933-go-after-the-big-molecules-that-is-where-nearly-all-the-miss.md
   scaffold_piecewise_aliphatic_gnn_elucidator: scored in 5212s
+  status pushed to research-status (631ffe67)
+run 2 of 6 (antigravity:gemini-4-neon)
+  working on your idea: A model that works from proton environments alone, not from integrations
+  scorer: v3 (sanity filter on)
+  tuning 4 hyperparameters on 4070 validation spectra (up to 6 trials, budget 1200s)
+    trial 0: 0.3312 {'learning_rate': 0.0036084300762191397, 'gnn_clip_weight': 1.6433541515048307, 'colbert_weight': 1.251381688035822, 'fwd_emd_weight': 3.144883182996897}
+  best on validation: 0.3312 (optuna, 1/6 trials in 1134s, stopped at budget)
+  scoring on 4000 of the 38918 frozen test spectra
+  saved guesses: ~/nmr-interpreter/results/predictions/20261230-234156-proton_env_shifts_only_gnn_elucidator.jsonl
+  report for you: ~/nmr-interpreter/ideas/reports/20261231-000904-a-model-that-works-from-proton-environments-alone-not-from-i.md
+  proton_env_shifts_only_gnn_elucidator: scored in 4652s

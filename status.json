@@ -7,24 +7,10 @@
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
     "20261229-161354-repair_rejected_or_crashing_models_once"
   ],
-  "ideas_waiting_from_adrien": 10,
+  "ideas_waiting_from_adrien": 9,
   "ideas_waiting_from_researcher": 0,
   "niches_filled": 10,
   "recent": [
-    {
-      "error": null,
-      "model": "wavelet_band_selfies_hybrid",
-      "niche": [
-        "binned_grid",
-        "selfies",
-        "hybrid"
-      ],
-      "run_id": "20261227-003827",
-      "score": 0.159397,
-      "seconds": 8860.6,
-      "status": "scored",
-      "top5_2d": 0.159
-    },
     {
       "error": null,
       "model": "regional_atomcount_gnn_elucidator",
@@ -106,12 +92,26 @@
       "seconds": 5211.9,
       "status": "scored",
       "top5_2d": 0.35625
+    },
+    {
+      "error": null,
+      "model": "proton_env_shifts_only_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261230-234156",
+      "score": 0.267733,
+      "seconds": 4651.5,
+      "status": "scored",
+      "top5_2d": 0.26725
     }
   ],
   "runs_broken": 10,
   "runs_rejected": 2,
-  "runs_scored": 21,
-  "runs_total": 37,
+  "runs_scored": 22,
+  "runs_total": 38,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -130,7 +130,8 @@
     "wavelet_band_selfies_hybrid",
     "regional_atomcount_gnn_elucidator",
     "spectral_bank_mult_emd_gnn_elucidator",
-    "scaffold_piecewise_aliphatic_gnn_elucidator"
+    "scaffold_piecewise_aliphatic_gnn_elucidator",
+    "proton_env_shifts_only_gnn_elucidator"
   ],
-  "written_at": "2026-12-30T23:41:52+0100"
+  "written_at": "2026-12-31T00:59:28+0100"
 }
