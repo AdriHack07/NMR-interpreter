@@ -1,27 +1,16 @@
 {
-  "best_model": "regional_atomcount_gnn_elucidator",
+  "best_model": "scaffold_piecewise_aliphatic_gnn_elucidator",
   "best_score": 0.376818,
   "best_top5_2d": 0.37625,
   "driver": {},
-  "harness_proposals_waiting_for_adrien": [],
-  "ideas_waiting_from_adrien": 0,
+  "harness_proposals_waiting_for_adrien": [
+    "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
+    "20261229-161354-repair_rejected_or_crashing_models_once"
+  ],
+  "ideas_waiting_from_adrien": 10,
   "ideas_waiting_from_researcher": 0,
   "niches_filled": 10,
   "recent": [
-    {
-      "error": null,
-      "model": "shoolery_chamfer_spin_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261226-213322",
-      "score": 0.342797,
-      "seconds": 11051.4,
-      "status": "scored",
-      "top5_2d": 0.34225
-    },
     {
       "error": null,
       "model": "wavelet_band_selfies_hybrid",
@@ -103,12 +92,26 @@
       "seconds": 2.7,
       "status": "skipped",
       "top5_2d": null
+    },
+    {
+      "error": null,
+      "model": "scaffold_piecewise_aliphatic_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261230-221500",
+      "score": 0.356808,
+      "seconds": 5211.9,
+      "status": "scored",
+      "top5_2d": 0.35625
     }
   ],
   "runs_broken": 10,
   "runs_rejected": 2,
-  "runs_scored": 20,
-  "runs_total": 36,
+  "runs_scored": 21,
+  "runs_total": 37,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -126,7 +129,8 @@
     "shoolery_chamfer_spin_gnn_elucidator",
     "wavelet_band_selfies_hybrid",
     "regional_atomcount_gnn_elucidator",
-    "spectral_bank_mult_emd_gnn_elucidator"
+    "spectral_bank_mult_emd_gnn_elucidator",
+    "scaffold_piecewise_aliphatic_gnn_elucidator"
   ],
-  "written_at": "2026-12-27T19:03:28+0100"
+  "written_at": "2026-12-30T23:41:52+0100"
 }
