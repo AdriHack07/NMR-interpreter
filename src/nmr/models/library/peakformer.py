@@ -83,7 +83,13 @@ class _SelfAttention(nn.Module):
             causal = False  # one query attending to the whole cached prefix
         attn_mask = None
         if key_padding_mask is not None:
-            attn_mask = (~key_padding_mask)[:, None, None, :]
+            # torch's boolean attn_mask is "True = take part in attention", so
+            # the padding mask goes in as it is. Inverting it here silently
+            # masks out every real token and leaves the decoder reading
+            # nothing at all, which costs no error and no NaN -- only a model
+            # that ignores its input. `test_decoder_reads_the_spectrum` is the
+            # guard against it coming back.
+            attn_mask = key_padding_mask[:, None, None, :]
         y = F.scaled_dot_product_attention(
             q, k, v, attn_mask=attn_mask, is_causal=causal,
             dropout_p=self.dropout if self.training else 0.0,
@@ -116,7 +122,7 @@ class _CrossAttention(nn.Module):
                 cache["k"], cache["v"] = k, v
         attn_mask = None
         if memory_mask is not None:
-            attn_mask = (~memory_mask)[:, None, None, :]
+            attn_mask = memory_mask[:, None, None, :]  # True = attend
         y = F.scaled_dot_product_attention(
             q, k, v, attn_mask=attn_mask,
             dropout_p=self.dropout if self.training else 0.0,

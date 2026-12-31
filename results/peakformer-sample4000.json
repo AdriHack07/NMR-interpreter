@@ -1,0 +1,101 @@
+{
+  "dataset": {
+    "n_spectra": 4000,
+    "name": "frozen_sample",
+    "sample_seed": 20261222,
+    "sample_size": 4000
+  },
+  "metrics": {
+    "brier": 0.19809672810074308,
+    "coverage": 0.93675,
+    "ece": 0.3621296686584098,
+    "filter_reasons": {},
+    "filtered_candidates": 0,
+    "formula_match": 1.0,
+    "integration_consistent": 0.6292902066486972,
+    "integration_consistent_ceiling": 0.61075,
+    "mean_best_of_5_tanimoto": 0.3258647302917997,
+    "mean_best_of_5_tanimoto_answered": 0.3478673395161993,
+    "mean_top1_probability": 0.3832249671157653,
+    "mean_top1_tanimoto": 0.25515990799510135,
+    "n_spectra": 4000,
+    "novel_candidate_rate": 0.9787960467205751,
+    "sane_candidate_rate": 1.0,
+    "sanity_filter": true,
+    "sanity_rules": [
+      "wrong_formula",
+      "radical",
+      "net_charge",
+      "forbidden_element",
+      "disconnected",
+      "hetero_chain",
+      "strained_ring",
+      "anti_bredt",
+      "no_protons",
+      "downfield_without_cause"
+    ],
+    "scorer_version": 3,
+    "top1": 0.044,
+    "top1_2d": 0.049,
+    "top3": 0.07625,
+    "top3_2d": 0.08425,
+    "top5": 0.0925,
+    "top5_2d": 0.10125,
+    "valid_smiles": 1.0
+  },
+  "model": {
+    "hyperparameters": {
+      "beam_size": 24
+    },
+    "name": "peakformer_formula_decoder"
+  },
+  "runtime_seconds": 33.87,
+  "strata": {
+    "heavy_atoms": {
+      "11-15": {
+        "mean_best_of_5_tanimoto": 0.4020736042807669,
+        "n_spectra": 748,
+        "top1_2d": 0.0855614973262032,
+        "top5": 0.1711229946524064,
+        "top5_2d": 0.19385026737967914
+      },
+      "16-20": {
+        "mean_best_of_5_tanimoto": 0.3598821392827915,
+        "n_spectra": 911,
+        "top1_2d": 0.043907793633369926,
+        "top5": 0.08781558726673985,
+        "top5_2d": 0.09769484083424808
+      },
+      "<=10": {
+        "mean_best_of_5_tanimoto": 0.525457388950023,
+        "n_spectra": 359,
+        "top1_2d": 0.22562674094707522,
+        "top5": 0.37604456824512533,
+        "top5_2d": 0.3871866295264624
+      },
+      ">20": {
+        "mean_best_of_5_tanimoto": 0.24531585955878088,
+        "n_spectra": 1982,
+        "top1_2d": 0.005549949545913219,
+        "top5": 0.013622603430877902,
+        "top5_2d": 0.016145307769929364
+      }
+    },
+    "source": {
+      "nmrshiftdb2": {
+        "mean_best_of_5_tanimoto": 0.27207970439545937,
+        "n_spectra": 1811,
+        "top1_2d": 0.05632247377139702,
+        "top5": 0.10712313638873551,
+        "top5_2d": 0.10767531750414136
+      },
+      "nmrtrans": {
+        "mean_best_of_5_tanimoto": 0.3703620724106998,
+        "n_spectra": 2189,
+        "top1_2d": 0.0429419826404751,
+        "top5": 0.08040201005025126,
+        "top5_2d": 0.09593421653723161
+      }
+    }
+  }
+}

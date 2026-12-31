@@ -171,3 +171,38 @@ def test_environment_count():
 
     assert environment_count("CC") == 1        # six equivalent protons
     assert environment_count("Cc1ccccc1") == 4  # methyl + ortho/meta/para
+
+
+def test_decoder_reads_the_spectrum():
+    """The decoder's own output must depend on the peaks it was given.
+
+    This is the regression test for an inverted attention mask: a boolean
+    `attn_mask` in torch means "True = take part in attention", so passing the
+    padding mask negated masks out every real token. Nothing fails loudly —
+    the loss still falls, because the decoder learns the SMILES language on
+    its own — and the model simply stops being a spectrum model.
+    """
+    from nmr.models.library.features import featurize
+    from nmr.models.library.peakformer import PeakFormer, PeakFormerConfig
+
+    torch.manual_seed(0)
+    vocab = SmilesVocab.from_smiles(["CCO", "c1ccccc1", "CC(=O)O"])
+    cfg = PeakFormerConfig(d_model=32, n_heads=2, n_encoder_layers=2,
+                           n_decoder_layers=2, d_ff=32, dropout=0.0,
+                           max_len=32, vocab_size=len(vocab))
+    net = PeakFormer(cfg)
+    net.eval()
+    prefix = torch.tensor([[vocab.bos, vocab.stoi["C"]]])
+
+    def logits_for(spectrum):
+        features = torch.from_numpy(featurize(spectrum))[None]
+        mask = torch.ones(1, features.shape[1], dtype=torch.bool)
+        with torch.no_grad():
+            return net(features, mask, prefix)
+
+    aromatic = _spectrum("C7H8O", peaks=((7.3, 5, "m"), (4.6, 2, "s"),
+                                         (2.4, 1, "s")))
+    aliphatic = _spectrum("C7H8O", peaks=((1.3, 5, "m"), (0.9, 2, "t"),
+                                          (0.8, 1, "d")))
+    difference = (logits_for(aromatic) - logits_for(aliphatic)).abs().max()
+    assert float(difference) > 1e-4, "the decoder is ignoring the encoder"

@@ -9,5 +9,6 @@ tested and reviewable.
 from __future__ import annotations
 
 from . import peakformer  # noqa: F401  (registers the model)
+from . import pooled  # noqa: F401
 
-__all__ = ["peakformer"]
+__all__ = ["peakformer", "pooled"]

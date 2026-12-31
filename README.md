@@ -384,3 +384,76 @@ The files on your disk stay as they are.
   Half the frozen test set is NMRShiftDB2, which carries no J-values and no
   multiplicities, and the molecules run from ten heavy atoms to over thirty; a
   single pooled average over 38,918 such spectra says very little.
+
+## PeakFormer: the first hand-built model
+
+`src/nmr/models/library/` is where models written by hand live, beside the
+gitignored `experiments/` the agent loop writes into. The first of them is
+`peakformer_formula_decoder`: a transformer that reads the peak list as a set
+of tokens and writes the structure out one atom at a time, inside a hard
+formula constraint.
+
+What is new about it, against the elucidators on the leaderboard:
+
+- **The formula is enforced during decoding, not checked afterwards.** Every
+  beam carries an atom budget. A token that would spend a heavy atom the
+  formula does not have left is masked out, the end-of-sequence token is
+  masked until the budget is exactly spent and every ring and branch is
+  closed, and a branch cannot be opened when fewer than two atoms remain. So
+  `formula_match` is 1.00 by construction and no beam slot is ever spent on a
+  molecule the scorer would delete.
+- **It is trained on deliberately damaged spectra.** `features.degrade` throws
+  away integration, multiplicity and coupling constants at random and merges
+  lines by environment, because that is what NMRShiftDB2 — the measured half
+  of the frozen test set — actually reports.
+- **The beam is re-ranked on chemistry the decoder cannot see:** how many
+  protons the candidate would put above 6.5 ppm and between 4.5 and 6.5,
+  against the integration that was measured.
+
+Trained for 150 minutes on four CPU cores (4.5 passes over the 185,438
+training spectra, validation cross-entropy 1.18 -> 0.43), scored with
+`scripts/score_sample.py` on the same seeded 4,000-spectrum sample the agent
+loop uses, under scorer v3:
+
+| | top-5 (2D) | top-1 (2D) | similarity | coverage |
+| --- | --- | --- | --- | --- |
+| all 4,000 | 10.1% | 4.9% | 0.33 | 0.94 |
+| <= 10 heavy atoms (n=359) | **38.7%** | 22.6% | 0.53 | |
+| 11-15 (n=748) | 19.4% | 8.6% | 0.40 | |
+| 16-20 (n=911) | 9.8% | 4.4% | 0.36 | |
+| > 20 (n=1,982) | 1.6% | 0.6% | 0.25 | |
+| NMRShiftDB2, measured (n=1,811) | **10.8%** | 5.6% | 0.27 | |
+| NMRTrans, simulated (n=2,189) | 9.6% | 4.3% | 0.37 | |
+
+Two things in that table matter more than the headline.
+
+The **measured/simulated gap is gone**: 10.8% on the real spectra against 9.6%
+on the simulated ones. Every model on the leaderboard before this one is 20 to
+28 points better on the simulated half than on the measured half, because it
+leans on integration and J-values that the measured half does not carry. This
+one is trained not to, and the asymmetry disappears — on the half of the data
+that corresponds to what a chemist actually hands you.
+
+And the remaining loss is **entirely a size problem**. Below ten heavy atoms
+the model is already competitive; above twenty, where half the test set sits,
+it is near zero, because writing thirty atoms in a row compounds every error
+and 4.5M parameters trained for two and a half CPU-hours is nowhere near
+enough for that. This model is compute-starved, not mis-designed: it should be
+retrained on a GPU (`--device` on an Apple-silicon Mac, or any rented card)
+before anything else is concluded about it.
+
+### The check that found the bug in it
+
+The first training run of this model reached a respectable loss and scored
+zero. The reason was an inverted attention mask: in torch a boolean
+`attn_mask` means "True = take part in attention", and passing the padding
+mask negated masks out every real token. Nothing fails loudly — the decoder
+still learns to write valid molecules from the formula alone, and the loss
+falls on schedule.
+
+What exposed it was one measurement, and it is worth running against any model
+in this repository: score the model's cross-entropy on its own spectrum, then
+on a stranger's peak list with the same formula, then on no peaks at all. All
+three came back at 0.8023. A model whose loss does not move when you take its
+input away is not using it. `test_decoder_reads_the_spectrum` is the
+unit-test-sized version of the same check.
