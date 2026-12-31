@@ -1,9 +1,9 @@
 {
-  "best_model": "roughed_up_spectra_gnn_elucidator",
-  "best_score": 0.376818,
-  "best_top5_2d": 0.37625,
+  "best_model": "pool_4models",
+  "best_score": 0.408354,
+  "best_top5_2d": 0.40775,
   "driver": {
-    "cycles": 4,
+    "cycles": 5,
     "failure_streak": 0,
     "harness_runs": 0,
     "history": [
@@ -11,17 +11,18 @@
       "2026-12-31T14:48:43 stopped: reached the 1 cycles asked for",
       "2026-12-31T17:28:16 model: peak_hcount_first_gnn_elucidator: scored",
       "2026-12-31T18:04:12 model: skeleton_first_stereo_detail_gnn_elucidator: scored",
-      "2026-12-31T18:45:20 model: forward_verified_cycle_gnn_elucidator: scored"
+      "2026-12-31T18:45:20 model: forward_verified_cycle_gnn_elucidator: scored",
+      "2026-12-31T19:21:33 model: peak_curve_dualview_gnn_elucidator: scored"
     ],
     "ideas_added": 3,
     "last_error": null,
     "last_kind": "model",
-    "last_step_at": "2026-12-31T18:45:20",
-    "model_runs": 4,
+    "last_step_at": "2026-12-31T19:21:33",
+    "model_runs": 5,
     "proposals_accepted": 0,
     "quota_pauses": 0,
     "quota_resets_at": null,
-    "scored_runs": 3,
+    "scored_runs": 4,
     "started": "2026-12-31T14:14:01",
     "stop_reason": null,
     "stopped_at": null
@@ -30,34 +31,10 @@
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
     "20261229-161354-repair_rejected_or_crashing_models_once"
   ],
-  "ideas_waiting_from_adrien": 5,
+  "ideas_waiting_from_adrien": 4,
   "ideas_waiting_from_researcher": 3,
-  "niches_filled": 10,
+  "niches_filled": 12,
   "recent": [
-    {
-      "error": "antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h17m53s.\",\"status\":\"RESOURCE_EXHAUSTED\",\"erro\u2026",
-      "model": "no_proposal_20261227-190325",
-      "niche": [],
-      "run_id": "20261227-190325",
-      "score": null,
-      "seconds": 2.7,
-      "status": "skipped",
-      "top5_2d": null
-    },
-    {
-      "error": null,
-      "model": "scaffold_piecewise_aliphatic_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261230-221500",
-      "score": 0.356808,
-      "seconds": 5211.9,
-      "status": "scored",
-      "top5_2d": 0.35625
-    },
     {
       "error": null,
       "model": "proton_env_shifts_only_gnn_elucidator",
@@ -141,12 +118,40 @@
       "seconds": 2453.6,
       "status": "scored",
       "top5_2d": 0.26875
+    },
+    {
+      "error": null,
+      "model": "pool_4models",
+      "niche": [
+        "pooled_predictions",
+        "smiles",
+        "ensemble"
+      ],
+      "run_id": "20261231-191209",
+      "score": 0.408354,
+      "seconds": 11.4,
+      "status": "scored",
+      "top5_2d": 0.40775
+    },
+    {
+      "error": null,
+      "model": "peak_curve_dualview_gnn_elucidator",
+      "niche": [
+        "rich_peak_graph",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261231-184535",
+      "score": 0.088069,
+      "seconds": 2157.9,
+      "status": "scored",
+      "top5_2d": 0.08775
     }
   ],
   "runs_broken": 11,
   "runs_rejected": 2,
-  "runs_scored": 26,
-  "runs_total": 43,
+  "runs_scored": 28,
+  "runs_total": 45,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -170,7 +175,9 @@
     "roughed_up_spectra_gnn_elucidator",
     "peak_hcount_first_gnn_elucidator",
     "skeleton_first_stereo_detail_gnn_elucidator",
-    "forward_verified_cycle_gnn_elucidator"
+    "forward_verified_cycle_gnn_elucidator",
+    "pool_4models",
+    "peak_curve_dualview_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T18:45:20+0100"
+  "written_at": "2026-12-31T19:21:33+0100"
 }
