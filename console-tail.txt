@@ -1,28 +1,3 @@
-    trial 0: 0.3573 {'d_model': 192, 'learning_rate': 0.002304269725451422, 'fwd_cos_weight': 1.0403948646972072, 'fwd_emd_weight': 2.0049441187439188, 'peak_match_weight': 0.7198311734933264, 'gnn_clip_weight': 0.39067296619448083}
-    trial 1: 0.3286 {'d_model': 192, 'learning_rate': 0.0019221707076189198, 'fwd_cos_weight': 1.2625525342743982, 'fwd_emd_weight': 2.2049003475305184, 'peak_match_weight': 0.669228964711056, 'gnn_clip_weight': 0.6590781510609635}
-    trial 2: 0.3319 {'d_model': 192, 'learning_rate': 0.0014235964095648311, 'fwd_cos_weight': 1.2993578609931442, 'fwd_emd_weight': 2.678497826804716, 'peak_match_weight': 0.8655078963604323, 'gnn_clip_weight': 0.6882400882280202}
-    trial 3: 0.3966 {'d_model': 160, 'learning_rate': 0.0026690403341798155, 'fwd_cos_weight': 0.65644698328204, 'fwd_emd_weight': 2.4158499405222953, 'peak_match_weight': 0.39317963681588014, 'gnn_clip_weight': 0.6695679043772711}
-    trial 4: 0.3293 {'d_model': 160, 'learning_rate': 0.0017422453154920944, 'fwd_cos_weight': 1.246810320490795, 'fwd_emd_weight': 2.0666856312114423, 'peak_match_weight': 0.6694820667646215, 'gnn_clip_weight': 0.16033439023999532}
-    trial 5: 0.3626 {'d_model': 160, 'learning_rate': 0.0023314219325225954, 'fwd_cos_weight': 1.3993732706631616, 'fwd_emd_weight': 2.4954585682966184, 'peak_match_weight': 0.5336801353729609, 'gnn_clip_weight': 0.3903675745896378}
-  best on validation: 0.3966 (optuna)
-  scoring on 4000 of the 38918 frozen test spectra
-  gnn_forward_peak_transformer_elucidator: scored in 4932s
-  status pushed to research-status (cec920e3)
-run 4 of 7 (antigravity:gemini-4-neon)
-  tuning 5 hyperparameters on 4070 validation spectra
-    trial 0: 0.4207 {'learning_rate': 0.002712492676501148, 'gnn_clip_weight': 1.0936704297351776, 'fwd_cos_weight': 0.9822107008573151, 'fwd_emd_weight': 2.426301411094725, 'peak_match_weight': 0.575375619570288}
-    trial 1: 0.4147 {'learning_rate': 0.0029165693582025648, 'gnn_clip_weight': 0.8438284901364234, 'fwd_cos_weight': 1.2134184006256639, 'fwd_emd_weight': 3.13822669285175, 'peak_match_weight': 0.5492369872367555}
-    trial 2: 0.4313 {'learning_rate': 0.0032523409053900197, 'gnn_clip_weight': 0.9260054277776141, 'fwd_cos_weight': 0.9544356488751459, 'fwd_emd_weight': 3.073514285097524, 'peak_match_weight': 0.3461734378286265}
-    trial 3: 0.3913 {'learning_rate': 0.0019210865404521438, 'gnn_clip_weight': 0.46819655769629315, 'fwd_cos_weight': 1.1660958764383504, 'fwd_emd_weight': 2.8228664766147458, 'peak_match_weight': 0.8655078963604323}
-    trial 4: 0.4320 {'learning_rate': 0.00373977101686027, 'gnn_clip_weight': 1.1692427077950514, 'fwd_cos_weight': 0.8691834898023455, 'fwd_emd_weight': 2.8268995996869744, 'peak_match_weight': 0.37687837681480657}
-    trial 5: 0.4033 {'learning_rate': 0.0029035811895047076, 'gnn_clip_weight': 0.5790179586681418, 'fwd_cos_weight': 1.2557351336396672, 'fwd_emd_weight': 2.3871421469751217, 'peak_match_weight': 0.5695302609938403}
-  best on validation: 0.4320 (optuna)
-  scoring on 4000 of the 38918 frozen test spectra
-  dual_view_gnn_clip_peak_elucidator: scored in 5921s
-  status pushed to research-status (ffb93004)
-run 5 of 7 (antigravity:gemini-4-neon)
-  tuning 5 hyperparameters on 4070 validation spectra
-    trial 0: 0.4580 {'learning_rate': 0.0034298618353908275, 'gnn_clip_weight': 1.5651893663724195, 'colbert_weight': 0.8123488696608973, 'fwd_emd_weight': 2.7628364561956555, 'peak_match_weight': 0.4406446597025071}
     trial 1: 0.4507 {'learning_rate': 0.003653477363384903, 'gnn_clip_weight': 1.2875872112626925, 'colbert_weight': 1.0580070506647676, 'fwd_emd_weight': 3.349127864701441, 'peak_match_weight': 0.42254868347159996}
     trial 2: 0.4667 {'learning_rate': 0.004017079728423514, 'gnn_clip_weight': 1.3788949197529043, 'colbert_weight': 0.7828378769298424, 'fwd_emd_weight': 3.2958352936097253, 'peak_match_weight': 0.2819662261890491}
     trial 3: 0.4387 {'learning_rate': 0.002539974334333562, 'gnn_clip_weight': 0.8702183974403257, 'colbert_weight': 1.0077268687157472, 'fwd_emd_weight': 3.089419451329791, 'peak_match_weight': 0.6415054667110686}
@@ -298,3 +273,28 @@ run 2 of 6 (antigravity:gemini-4-neon)
   saved guesses: ~/nmr-interpreter/results/predictions/20261230-234156-proton_env_shifts_only_gnn_elucidator.jsonl
   report for you: ~/nmr-interpreter/ideas/reports/20261231-000904-a-model-that-works-from-proton-environments-alone-not-from-i.md
   proton_env_shifts_only_gnn_elucidator: scored in 4652s
+  status pushed to research-status (c53ff8be)
+run 3 of 6 (antigravity:gemini-4-neon)
+  working on your idea: Train on roughed-up copies of the clean spectra
+
+===== started 2026-12-31 01:08:38 =====
+  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
+  scorer: v3 (sanity filter on)
+  scoring on 1 frozen test spectra
+  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-57/test_cli_crossover_invokes_loo0/results/predictions/20261231-010838-cli_child_test_model.jsonl
+cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
+
+===== started 2026-12-31 01:18:42 =====
+  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
+  scorer: v3 (sanity filter on)
+  scoring on 1 frozen test spectra
+  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-60/test_cli_crossover_invokes_loo0/results/predictions/20261231-011842-cli_child_test_model.jsonl
+cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
+  scorer: v3 (sanity filter on)
+  tuning 6 hyperparameters on 4070 validation spectra (up to 6 trials, budget 1200s)
+    trial 0: 0.5287 {'learning_rate': 0.0036622112113419646, 'gnn_clip_weight': 1.5433541515048306, 'colbert_weight': 1.2212435192322397, 'fwd_emd_weight': 3.3814182280978278, 'tight_falsify_weight': 0.5067522757553947, 'merge_max_ppm': 0.18875364678399936}
+  best on validation: 0.5287 (optuna, 1/6 trials in 1133s, stopped at budget)
+  scoring on 4000 of the 38918 frozen test spectra
+  saved guesses: ~/nmr-interpreter/results/predictions/20261231-005933-roughed_up_spectra_gnn_elucidator.jsonl
+  report for you: ~/nmr-interpreter/ideas/reports/20261231-012219-train-on-roughed-up-copies-of-the-clean-spectra.md
+  roughed_up_spectra_gnn_elucidator: scored in 4513s

@@ -1,5 +1,5 @@
 {
-  "best_model": "scaffold_piecewise_aliphatic_gnn_elucidator",
+  "best_model": "roughed_up_spectra_gnn_elucidator",
   "best_score": 0.376818,
   "best_top5_2d": 0.37625,
   "driver": {},
@@ -7,24 +7,10 @@
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
     "20261229-161354-repair_rejected_or_crashing_models_once"
   ],
-  "ideas_waiting_from_adrien": 9,
+  "ideas_waiting_from_adrien": 8,
   "ideas_waiting_from_researcher": 0,
   "niches_filled": 10,
   "recent": [
-    {
-      "error": null,
-      "model": "regional_atomcount_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261227-120931",
-      "score": 0.376818,
-      "seconds": 13335.5,
-      "status": "scored",
-      "top5_2d": 0.37625
-    },
     {
       "error": null,
       "model": "spectral_bank_mult_emd_gnn_elucidator",
@@ -106,12 +92,26 @@
       "seconds": 4651.5,
       "status": "scored",
       "top5_2d": 0.26725
+    },
+    {
+      "error": null,
+      "model": "roughed_up_spectra_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261231-005933",
+      "score": 0.372569,
+      "seconds": 4512.2,
+      "status": "scored",
+      "top5_2d": 0.372
     }
   ],
   "runs_broken": 10,
   "runs_rejected": 2,
-  "runs_scored": 22,
-  "runs_total": 38,
+  "runs_scored": 23,
+  "runs_total": 39,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -131,7 +131,8 @@
     "regional_atomcount_gnn_elucidator",
     "spectral_bank_mult_emd_gnn_elucidator",
     "scaffold_piecewise_aliphatic_gnn_elucidator",
-    "proton_env_shifts_only_gnn_elucidator"
+    "proton_env_shifts_only_gnn_elucidator",
+    "roughed_up_spectra_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T00:59:28+0100"
+  "written_at": "2026-12-31T02:14:45+0100"
 }
