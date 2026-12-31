@@ -12,7 +12,8 @@
       "2026-12-31T17:28:16 model: peak_hcount_first_gnn_elucidator: scored",
       "2026-12-31T18:04:12 model: skeleton_first_stereo_detail_gnn_elucidator: scored",
       "2026-12-31T18:45:20 model: forward_verified_cycle_gnn_elucidator: scored",
-      "2026-12-31T19:21:33 model: peak_curve_dualview_gnn_elucidator: scored"
+      "2026-12-31T19:21:33 model: peak_curve_dualview_gnn_elucidator: scored",
+      "2026-12-31T19:21:48 stopped: reached the 5 cycles asked for"
     ],
     "ideas_added": 3,
     "last_error": null,
@@ -24,8 +25,8 @@
     "quota_resets_at": null,
     "scored_runs": 4,
     "started": "2026-12-31T14:14:01",
-    "stop_reason": null,
-    "stopped_at": null
+    "stop_reason": "reached the 5 cycles asked for",
+    "stopped_at": "2026-12-31T19:21:48"
   },
   "harness_proposals_waiting_for_adrien": [
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
@@ -179,5 +180,5 @@
     "pool_4models",
     "peak_curve_dualview_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T19:21:33+0100"
+  "written_at": "2026-12-31T19:21:48+0100"
 }

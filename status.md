@@ -1,6 +1,6 @@
 # Research loop status
 
-Written 2026-12-31T19:21:33+0100 on Adrien's machine.
+Written 2026-12-31T19:21:48+0100 on Adrien's machine.
 
 ## Where it stands
 
@@ -17,6 +17,7 @@ Written 2026-12-31T19:21:33+0100 on Adrien's machine.
 - Started: 2026-12-31T14:14:01; last step finished: 2026-12-31T19:21:33.
 - Failures in a row right now: 0.
 - Times it waited for quota: 0.
+- **Stopped** at 2026-12-31T19:21:48: reached the 5 cycles asked for. Restart it with the same command; it picks up where it left off.
 
 ## Best models
 
