@@ -12,3 +12,6 @@ results/driver_state.json
 results/driver.lock
 results/console.log
 src/*.egg-info/
+# Locally rebuilt data and splits (scripts/build_datasets.py --out/--splits)
+data/proc/
+splits_local/
