@@ -3,24 +3,25 @@
   "best_score": 0.376818,
   "best_top5_2d": 0.37625,
   "driver": {
-    "cycles": 3,
+    "cycles": 4,
     "failure_streak": 0,
     "harness_runs": 0,
     "history": [
       "2026-12-31T14:48:32 model: peak_hcount_first_gnn_elucidator: broken (adrien/nmr-interpreter/src/nmr/eval/evaluate.py\", line 246, in evaluate\n    for ); new ideas: Use coupling constants to decide E/Z and cis/trans stereochemistry, Start from the formula's atoms and sharpen the whole bond map at once, Train a chemical editor that rewires near-miss isomers to match the spectrum",
       "2026-12-31T14:48:43 stopped: reached the 1 cycles asked for",
       "2026-12-31T17:28:16 model: peak_hcount_first_gnn_elucidator: scored",
-      "2026-12-31T18:04:12 model: skeleton_first_stereo_detail_gnn_elucidator: scored"
+      "2026-12-31T18:04:12 model: skeleton_first_stereo_detail_gnn_elucidator: scored",
+      "2026-12-31T18:45:20 model: forward_verified_cycle_gnn_elucidator: scored"
     ],
     "ideas_added": 3,
     "last_error": null,
     "last_kind": "model",
-    "last_step_at": "2026-12-31T18:04:12",
-    "model_runs": 3,
+    "last_step_at": "2026-12-31T18:45:20",
+    "model_runs": 4,
     "proposals_accepted": 0,
     "quota_pauses": 0,
     "quota_resets_at": null,
-    "scored_runs": 2,
+    "scored_runs": 3,
     "started": "2026-12-31T14:14:01",
     "stop_reason": null,
     "stopped_at": null
@@ -29,20 +30,10 @@
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
     "20261229-161354-repair_rejected_or_crashing_models_once"
   ],
-  "ideas_waiting_from_adrien": 6,
+  "ideas_waiting_from_adrien": 5,
   "ideas_waiting_from_researcher": 3,
   "niches_filled": 10,
   "recent": [
-    {
-      "error": "antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h18m0s.\",\"status\":\"RESOURCE_EXHAUSTED\",\"error\u2026",
-      "model": "no_proposal_20261227-190317",
-      "niche": [],
-      "run_id": "20261227-190317",
-      "score": null,
-      "seconds": 3.7,
-      "status": "skipped",
-      "top5_2d": null
-    },
     {
       "error": "antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h17m53s.\",\"status\":\"RESOURCE_EXHAUSTED\",\"erro\u2026",
       "model": "no_proposal_20261227-190325",
@@ -136,12 +127,26 @@
       "seconds": 2142.1,
       "status": "scored",
       "top5_2d": 0.11125
+    },
+    {
+      "error": null,
+      "model": "forward_verified_cycle_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261231-180425",
+      "score": 0.269235,
+      "seconds": 2453.6,
+      "status": "scored",
+      "top5_2d": 0.26875
     }
   ],
   "runs_broken": 11,
   "runs_rejected": 2,
-  "runs_scored": 25,
-  "runs_total": 42,
+  "runs_scored": 26,
+  "runs_total": 43,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -164,7 +169,8 @@
     "proton_env_shifts_only_gnn_elucidator",
     "roughed_up_spectra_gnn_elucidator",
     "peak_hcount_first_gnn_elucidator",
-    "skeleton_first_stereo_detail_gnn_elucidator"
+    "skeleton_first_stereo_detail_gnn_elucidator",
+    "forward_verified_cycle_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T18:04:12+0100"
+  "written_at": "2026-12-31T18:45:20+0100"
 }
