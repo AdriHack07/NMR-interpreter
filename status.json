@@ -2,7 +2,35 @@
   "best_model": "pool_5models_chem_fe",
   "best_score": 0.416859,
   "best_top5_2d": 0.41625,
-  "driver": {},
+  "driver": {
+    "cycles": 8,
+    "failure_streak": 0,
+    "harness_runs": 1,
+    "history": [
+      "2026-12-31T14:48:32 model: peak_hcount_first_gnn_elucidator: broken (adrien/nmr-interpreter/src/nmr/eval/evaluate.py\", line 246, in evaluate\n    for ); new ideas: Use coupling constants to decide E/Z and cis/trans stereochemistry, Start from the formula's atoms and sharpen the whole bond map at once, Train a chemical editor that rewires near-miss isomers to match the spectrum",
+      "2026-12-31T14:48:43 stopped: reached the 1 cycles asked for",
+      "2026-12-31T17:28:16 model: peak_hcount_first_gnn_elucidator: scored",
+      "2026-12-31T18:04:12 model: skeleton_first_stereo_detail_gnn_elucidator: scored",
+      "2026-12-31T18:45:20 model: forward_verified_cycle_gnn_elucidator: scored",
+      "2026-12-31T19:21:33 model: peak_curve_dualview_gnn_elucidator: scored",
+      "2026-12-31T19:21:48 stopped: reached the 5 cycles asked for",
+      "2026-12-31T20:33:14 harness: harness change 20261231-203313-record_per_phase_timings_for_every_run rejected: the patch does not apply: error: corrupt patch at /var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/harness-review-6a9r35",
+      "2026-12-31T20:41:43 model: no_proposal_20261231-203321: broken (agy did not answer with JSON: (no output))",
+      "2026-12-31T21:53:22 crossover: roughed_scaffold_aliphatic_gnn_elucidator: scored"
+    ],
+    "ideas_added": 3,
+    "last_error": null,
+    "last_kind": "crossover",
+    "last_step_at": "2026-12-31T21:53:22",
+    "model_runs": 7,
+    "proposals_accepted": 0,
+    "quota_pauses": 0,
+    "quota_resets_at": null,
+    "scored_runs": 5,
+    "started": "2026-12-31T14:14:01",
+    "stop_reason": null,
+    "stopped_at": null
+  },
   "harness_proposals_waiting_for_adrien": [
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
     "20261229-161354-repair_rejected_or_crashing_models_once"
@@ -11,20 +39,6 @@
   "ideas_waiting_from_researcher": 3,
   "niches_filled": 12,
   "recent": [
-    {
-      "error": null,
-      "model": "peak_hcount_first_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261231-141401-fixed",
-      "score": 0.111361,
-      "seconds": 774.0,
-      "status": "scored",
-      "top5_2d": 0.111
-    },
     {
       "error": null,
       "model": "skeleton_first_stereo_detail_gnn_elucidator",
@@ -118,12 +132,26 @@
       "seconds": 5.2,
       "status": "scored",
       "top5_2d": 0.41625
+    },
+    {
+      "error": null,
+      "model": "roughed_scaffold_aliphatic_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261231-204153",
+      "score": 0.333048,
+      "seconds": 4289.3,
+      "status": "scored",
+      "top5_2d": 0.3325
     }
   ],
   "runs_broken": 12,
   "runs_rejected": 2,
-  "runs_scored": 30,
-  "runs_total": 48,
+  "runs_scored": 31,
+  "runs_total": 49,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -151,7 +179,8 @@
     "pool_4models",
     "peak_curve_dualview_gnn_elucidator",
     "chem_spin_band_gnn_elucidator",
-    "pool_5models_chem_fe"
+    "pool_5models_chem_fe",
+    "roughed_scaffold_aliphatic_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T21:35:03+0100"
+  "written_at": "2026-12-31T21:53:22+0100"
 }

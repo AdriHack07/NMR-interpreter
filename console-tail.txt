@@ -1,6 +1,3 @@
-  no usable proposal: antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h18m7s.","status":"RESOURCE_EXHAUSTED","error…
-  no_proposal_20261227-190303: skipped in 10s
-  status pushed to research-status (4d798d8a)
 run 5 of 6 (antigravity:gemini-4-neon)
   no usable proposal: antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h18m0s.","status":"RESOURCE_EXHAUSTED","error…
   no_proposal_20261227-190317: skipped in 4s
@@ -298,3 +295,6 @@ cycle 8 (crossover run, antigravity:gemini-4-neon)
     trial 0: 0.3956 {'learning_rate': 0.0034845099642132715, 'merge_max_ppm': 0.19151893663724195, 'topo_weight': 0.2609671816250754, 'aliph_sub_weight': 0.3996857506482933}
   best on validation: 0.3956 (optuna, 1/3 trials in 889s, stopped at budget)
   scoring on 4000 of the 38918 frozen test spectra
+  saved guesses: ~/nmr-interpreter/results/predictions/20261231-204153-roughed_scaffold_aliphatic_gnn_elucidator.jsonl
+  roughed_scaffold_aliphatic_gnn_elucidator: scored
+  cycle done in 4292s
