@@ -1,4 +1,3 @@
-  File "~/Documents/NMR-interpreter/src/nmr/eval/evaluate.py", line 156, in _batched_predictions
     answers = batch([r.spectrum for r in chunk], top_k=top_k)
               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
   File "~/Documents/NMR-interpreter/src/nmr/models/experiments/grid_residual_selfies_search.py", line 3671, in predict_batch
@@ -298,3 +297,4 @@ RuntimeError: Pre-condition Violation
     for )
   new ideas: Use coupling constants to decide E/Z and cis/trans stereochemistry, Start from the formula's atoms and sharpen the whole bond map at once, Train a chemical editor that rewires near-miss isomers to match the spectrum
   cycle done in 2070s
+  status pushed to research-status (899f007b)

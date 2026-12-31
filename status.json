@@ -7,7 +7,8 @@
     "failure_streak": 1,
     "harness_runs": 0,
     "history": [
-      "2026-12-31T14:48:32 model: peak_hcount_first_gnn_elucidator: broken (adrien/nmr-interpreter/src/nmr/eval/evaluate.py\", line 246, in evaluate\n    for ); new ideas: Use coupling constants to decide E/Z and cis/trans stereochemistry, Start from the formula's atoms and sharpen the whole bond map at once, Train a chemical editor that rewires near-miss isomers to match the spectrum"
+      "2026-12-31T14:48:32 model: peak_hcount_first_gnn_elucidator: broken (adrien/nmr-interpreter/src/nmr/eval/evaluate.py\", line 246, in evaluate\n    for ); new ideas: Use coupling constants to decide E/Z and cis/trans stereochemistry, Start from the formula's atoms and sharpen the whole bond map at once, Train a chemical editor that rewires near-miss isomers to match the spectrum",
+      "2026-12-31T14:48:43 stopped: reached the 1 cycles asked for"
     ],
     "ideas_added": 3,
     "last_error": null,
@@ -19,8 +20,8 @@
     "quota_resets_at": null,
     "scored_runs": 0,
     "started": "2026-12-31T14:14:01",
-    "stop_reason": null,
-    "stopped_at": null
+    "stop_reason": "reached the 1 cycles asked for",
+    "stopped_at": "2026-12-31T14:48:43"
   },
   "harness_proposals_waiting_for_adrien": [
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
@@ -153,5 +154,5 @@
     "proton_env_shifts_only_gnn_elucidator",
     "roughed_up_spectra_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T14:48:32+0100"
+  "written_at": "2026-12-31T14:48:43+0100"
 }
