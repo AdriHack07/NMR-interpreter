@@ -3,7 +3,7 @@
   "best_score": 0.416859,
   "best_top5_2d": 0.41625,
   "driver": {
-    "cycles": 9,
+    "cycles": 10,
     "failure_streak": 0,
     "harness_runs": 1,
     "history": [
@@ -17,17 +17,18 @@
       "2026-12-31T20:33:14 harness: harness change 20261231-203313-record_per_phase_timings_for_every_run rejected: the patch does not apply: error: corrupt patch at /var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/harness-review-6a9r35",
       "2026-12-31T20:41:43 model: no_proposal_20261231-203321: broken (agy did not answer with JSON: (no output))",
       "2026-12-31T21:53:22 crossover: roughed_scaffold_aliphatic_gnn_elucidator: scored",
-      "2026-12-31T22:23:58 model: heldout_calibrated_gnn_elucidator: scored"
+      "2026-12-31T22:23:58 model: heldout_calibrated_gnn_elucidator: scored",
+      "2026-12-31T23:23:39 crossover: roughed_stage4_scaffold_aliph_gnn_elucidator: scored"
     ],
     "ideas_added": 3,
     "last_error": null,
-    "last_kind": "model",
-    "last_step_at": "2026-12-31T22:23:58",
-    "model_runs": 8,
+    "last_kind": "crossover",
+    "last_step_at": "2026-12-31T23:23:39",
+    "model_runs": 9,
     "proposals_accepted": 0,
     "quota_pauses": 0,
     "quota_resets_at": null,
-    "scored_runs": 6,
+    "scored_runs": 7,
     "started": "2026-12-31T14:14:01",
     "stop_reason": null,
     "stopped_at": null
@@ -40,20 +41,6 @@
   "ideas_waiting_from_researcher": 3,
   "niches_filled": 12,
   "recent": [
-    {
-      "error": null,
-      "model": "forward_verified_cycle_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261231-180425",
-      "score": 0.269235,
-      "seconds": 2453.6,
-      "status": "scored",
-      "top5_2d": 0.26875
-    },
     {
       "error": null,
       "model": "pool_4models",
@@ -147,12 +134,26 @@
       "seconds": 1823.4,
       "status": "scored",
       "top5_2d": 0.12175
+    },
+    {
+      "error": null,
+      "model": "roughed_stage4_scaffold_aliph_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261231-222411",
+      "score": 0.333047,
+      "seconds": 3567.6,
+      "status": "scored",
+      "top5_2d": 0.3325
     }
   ],
   "runs_broken": 12,
   "runs_rejected": 2,
-  "runs_scored": 32,
-  "runs_total": 50,
+  "runs_scored": 33,
+  "runs_total": 51,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -182,7 +183,8 @@
     "chem_spin_band_gnn_elucidator",
     "pool_5models_chem_fe",
     "roughed_scaffold_aliphatic_gnn_elucidator",
-    "heldout_calibrated_gnn_elucidator"
+    "heldout_calibrated_gnn_elucidator",
+    "roughed_stage4_scaffold_aliph_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T22:23:58+0100"
+  "written_at": "2026-12-31T23:23:39+0100"
 }

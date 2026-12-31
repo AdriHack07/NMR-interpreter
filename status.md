@@ -1,10 +1,10 @@
 # Research loop status
 
-Written 2026-12-31T22:23:58+0100 on Adrien's machine.
+Written 2026-12-31T23:23:39+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 50 runs so far, 32 of them scored (2 rejected, 12 broken).
+- 51 runs so far, 33 of them scored (2 rejected, 12 broken).
 - Best top-5 (2D) on the frozen test set: 41.62%, by `pool_5models_chem_fe`.
 - Niches with a scored model: 12.
 - Ideas waiting: 3 of Adrien's, 3 of the researcher's own.
@@ -13,8 +13,8 @@ Written 2026-12-31T22:23:58+0100 on Adrien's machine.
 
 ## The driver
 
-- Cycles completed: 9 (8 model runs, 1 harness runs).
-- Started: 2026-12-31T14:14:01; last step finished: 2026-12-31T22:23:58.
+- Cycles completed: 10 (9 model runs, 1 harness runs).
+- Started: 2026-12-31T14:14:01; last step finished: 2026-12-31T23:23:39.
 - Failures in a row right now: 0.
 - Times it waited for quota: 0.
 
@@ -28,6 +28,7 @@ Written 2026-12-31T22:23:58+0100 on Adrien's machine.
 
 ## The last few runs
 
+- `roughed_stage4_scaffold_aliph_gnn_elucidator`: scored in 3568s — top5_2d=0.333, score=0.3330
 - `heldout_calibrated_gnn_elucidator`: scored in 1823s — top5_2d=0.122, score=0.1221
 - `roughed_scaffold_aliphatic_gnn_elucidator`: scored in 4289s — top5_2d=0.333, score=0.3330
 - `pool_5models_chem_fe`: scored in 5s — top5_2d=0.416, score=0.4169
@@ -35,7 +36,6 @@ Written 2026-12-31T22:23:58+0100 on Adrien's machine.
 - `no_proposal_20261231-203321`: broken in 502s — agy did not answer with JSON: (no output)
 - `peak_curve_dualview_gnn_elucidator`: scored in 2158s — top5_2d=0.088, score=0.0881
 - `pool_4models`: scored in 11s — top5_2d=0.408, score=0.4084
-- `forward_verified_cycle_gnn_elucidator`: scored in 2454s — top5_2d=0.269, score=0.2692
 
 ---
 
