@@ -1,0 +1,95 @@
+1500 spectra from the frozen test set (seed 20261222)
+  200/1500 predicted (3.0/s, 7 min left)
+  400/1500 predicted (3.4/s, 5 min left)
+  600/1500 predicted (3.6/s, 4 min left)
+  800/1500 predicted (3.7/s, 3 min left)
+  1000/1500 predicted (3.6/s, 2 min left)
+  1200/1500 predicted (3.7/s, 1 min left)
+  1400/1500 predicted (3.5/s, 0 min left)
+predicted in 7.3 min
+{
+  "brier": 0.20090440657415357,
+  "coverage": 0.9366666666666666,
+  "ece": 0.36500142492842025,
+  "filtered_candidates": 0,
+  "formula_match": 1.0,
+  "integration_consistent": 0.6365378473331204,
+  "integration_consistent_ceiling": 0.6153333333333333,
+  "mean_best_of_5_tanimoto": 0.32784150606932594,
+  "mean_best_of_5_tanimoto_answered": 0.35000872534091737,
+  "mean_top1_probability": 0.38655133468295366,
+  "mean_top1_tanimoto": 0.2580701050006027,
+  "n_spectra": 1500,
+  "novel_candidate_rate": 0.0,
+  "sane_candidate_rate": 1.0,
+  "sanity_filter": true,
+  "sanity_rules": [
+    "wrong_formula",
+    "radical",
+    "net_charge",
+    "forbidden_element",
+    "disconnected",
+    "hetero_chain",
+    "strained_ring",
+    "anti_bredt",
+    "no_protons",
+    "downfield_without_cause"
+  ],
+  "scorer_version": 3,
+  "top1": 0.04466666666666667,
+  "top1_2d": 0.052,
+  "top3": 0.07466666666666667,
+  "top3_2d": 0.08733333333333333,
+  "top5": 0.09,
+  "top5_2d": 0.102,
+  "valid_smiles": 1.0
+}
+strata: {
+  "source": {
+    "nmrshiftdb2": {
+      "n_spectra": 672,
+      "top5": 0.09077380952380952,
+      "top5_2d": 0.09226190476190477,
+      "top1_2d": 0.046130952380952384,
+      "mean_best_of_5_tanimoto": 0.25526391850462893
+    },
+    "nmrtrans": {
+      "n_spectra": 828,
+      "top5": 0.0893719806763285,
+      "top5_2d": 0.10990338164251208,
+      "top1_2d": 0.05676328502415459,
+      "mean_best_of_5_tanimoto": 0.38674505539719595
+    }
+  },
+  "heavy_atoms": {
+    "11-15": {
+      "n_spectra": 292,
+      "top5": 0.1815068493150685,
+      "top5_2d": 0.21232876712328766,
+      "top1_2d": 0.09246575342465753,
+      "mean_best_of_5_tanimoto": 0.4186194440322685
+    },
+    "16-20": {
+      "n_spectra": 371,
+      "top5": 0.09703504043126684,
+      "top5_2d": 0.11590296495956873,
+      "top1_2d": 0.06199460916442048,
+      "mean_best_of_5_tanimoto": 0.3768550857562005
+    },
+    "<=10": {
+      "n_spectra": 119,
+      "top5": 0.2857142857142857,
+      "top5_2d": 0.29411764705882354,
+      "top1_2d": 0.18487394957983194,
+      "mean_best_of_5_tanimoto": 0.43024852958931636
+    },
+    ">20": {
+      "n_spectra": 718,
+      "top5": 0.016713091922005572,
+      "top5_2d": 0.018105849582172703,
+      "top1_2d": 0.008356545961002786,
+      "mean_best_of_5_tanimoto": 0.24862474876028895
+    }
+  }
+}
+wrote /home/user/nmr-interpreter/results/ab-single-1500.json
