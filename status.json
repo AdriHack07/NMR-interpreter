@@ -3,7 +3,7 @@
   "best_score": 0.416859,
   "best_top5_2d": 0.41625,
   "driver": {
-    "cycles": 11,
+    "cycles": 12,
     "failure_streak": 0,
     "harness_runs": 2,
     "history": [
@@ -19,17 +19,18 @@
       "2026-12-31T21:53:22 crossover: roughed_scaffold_aliphatic_gnn_elucidator: scored",
       "2026-12-31T22:23:58 model: heldout_calibrated_gnn_elucidator: scored",
       "2026-12-31T23:23:39 crossover: roughed_stage4_scaffold_aliph_gnn_elucidator: scored",
-      "2026-12-31T23:31:31 harness: harness change 20261231-233128-record_per_phase_timings_in_notebook_ent passed review and is waiting for Adrien; nothing was applied"
+      "2026-12-31T23:31:31 harness: harness change 20261231-233128-record_per_phase_timings_in_notebook_ent passed review and is waiting for Adrien; nothing was applied",
+      "2027-01-01T00:04:23 model: self_trained_pseudo_gnn_elucidator: scored"
     ],
     "ideas_added": 3,
     "last_error": null,
-    "last_kind": "harness",
-    "last_step_at": "2026-12-31T23:31:31",
-    "model_runs": 9,
+    "last_kind": "model",
+    "last_step_at": "2027-01-01T00:04:23",
+    "model_runs": 10,
     "proposals_accepted": 1,
     "quota_pauses": 0,
     "quota_resets_at": null,
-    "scored_runs": 7,
+    "scored_runs": 8,
     "started": "2026-12-31T14:14:01",
     "stop_reason": null,
     "stopped_at": null
@@ -39,24 +40,10 @@
     "20261229-161354-repair_rejected_or_crashing_models_once",
     "20261231-233128-record_per_phase_timings_in_notebook_ent"
   ],
-  "ideas_waiting_from_adrien": 3,
+  "ideas_waiting_from_adrien": 2,
   "ideas_waiting_from_researcher": 3,
   "niches_filled": 12,
   "recent": [
-    {
-      "error": null,
-      "model": "pool_4models",
-      "niche": [
-        "pooled_predictions",
-        "smiles",
-        "ensemble"
-      ],
-      "run_id": "20261231-191209",
-      "score": 0.408354,
-      "seconds": 11.4,
-      "status": "scored",
-      "top5_2d": 0.40775
-    },
     {
       "error": null,
       "model": "peak_curve_dualview_gnn_elucidator",
@@ -150,12 +137,26 @@
       "seconds": 3567.6,
       "status": "scored",
       "top5_2d": 0.3325
+    },
+    {
+      "error": null,
+      "model": "self_trained_pseudo_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261231-233144",
+      "score": 0.16515,
+      "seconds": 1958.4,
+      "status": "scored",
+      "top5_2d": 0.16475
     }
   ],
   "runs_broken": 12,
   "runs_rejected": 2,
-  "runs_scored": 33,
-  "runs_total": 51,
+  "runs_scored": 34,
+  "runs_total": 52,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -186,7 +187,8 @@
     "pool_5models_chem_fe",
     "roughed_scaffold_aliphatic_gnn_elucidator",
     "heldout_calibrated_gnn_elucidator",
-    "roughed_stage4_scaffold_aliph_gnn_elucidator"
+    "roughed_stage4_scaffold_aliph_gnn_elucidator",
+    "self_trained_pseudo_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T23:31:31+0100"
+  "written_at": "2027-01-01T00:04:23+0100"
 }
