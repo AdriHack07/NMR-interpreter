@@ -1,18 +1,3 @@
-run 5 of 6 (antigravity:gemini-4-neon)
-  no usable proposal: antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h18m0s.","status":"RESOURCE_EXHAUSTED","error…
-  no_proposal_20261227-190317: skipped in 4s
-  status pushed to research-status (36d9f335)
-run 6 of 6 (antigravity:gemini-4-neon)
-  no usable proposal: antigravity:gemini-4-neon is out of quota for this window: your subscription to increase your limits. Resets in 44h17m53s.","status":"RESOURCE_EXHAUSTED","erro…
-  no_proposal_20261227-190325: skipped in 3s
-  status pushed to research-status (c1faf068)
-
-2 of 6 runs produced a score
-  regional_atomcount_gnn_elucidator: top5=0.2737 tanimoto=0.562 (sample of 4000; confirm with --confirm regional_atomcount_gnn_elucidator)
-  spectral_bank_mult_emd_gnn_elucidator: top5=0.2745 tanimoto=0.560 (sample of 4000; confirm with --confirm spectral_bank_mult_emd_gnn_elucidator)
-
-===== started 2026-12-29 15:58:40 =====
-  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
   scorer: v3 (sanity filter on)
   scoring on 1 frozen test spectra
   saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-39/test_cli_crossover_invokes_loo0/results/predictions/20261229-155840-cli_child_test_model.jsonl
@@ -298,3 +283,18 @@ cycle 8 (crossover run, antigravity:gemini-4-neon)
   saved guesses: ~/nmr-interpreter/results/predictions/20261231-204153-roughed_scaffold_aliphatic_gnn_elucidator.jsonl
   roughed_scaffold_aliphatic_gnn_elucidator: scored
   cycle done in 4292s
+  status pushed to research-status (7b1ec106)
+
+cycle 9 (model run, antigravity:gemini-4-neon)
+  working on your idea: Say how sure it is, for each of the five guesses
+  scorer: v3 (sanity filter on)
+  tuning 4 hyperparameters on 4070 validation spectra (up to 3 trials, budget 600s)
+    trial 0: 0.0904 {'fwd_weight': 0.9360168799091559, 'chem_weight': 0.6006325564606937, 'rough_prob': 0.49110535042865755, 'cal_l2': 1.7938765314486504}
+    trial 1: 0.0754 {'fwd_weight': 0.7795684991736309, 'chem_weight': 0.5521258791466593, 'rough_prob': 0.42503488450507704, 'cal_l2': 11.271881751387776}
+    trial 2: 0.0787 {'fwd_weight': 1.4545784506262867, 'chem_weight': 0.36840906317804445, 'rough_prob': 0.5666900152330658, 'cal_l2': 1.648174060939074}
+  best on validation: 0.0904 (optuna, 3/3 trials in 410s)
+  scoring on 4000 of the 38918 frozen test spectra
+  saved guesses: ~/nmr-interpreter/results/predictions/20261231-215334-heldout_calibrated_gnn_elucidator.jsonl
+  report for you: ~/nmr-interpreter/ideas/reports/20261231-220853-say-how-sure-it-is-for-each-of-the-five-guesses.md
+  heldout_calibrated_gnn_elucidator: scored
+  cycle done in 1823s
