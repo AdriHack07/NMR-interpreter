@@ -3,9 +3,9 @@
   "best_score": 0.416859,
   "best_top5_2d": 0.41625,
   "driver": {
-    "cycles": 10,
+    "cycles": 11,
     "failure_streak": 0,
-    "harness_runs": 1,
+    "harness_runs": 2,
     "history": [
       "2026-12-31T14:48:32 model: peak_hcount_first_gnn_elucidator: broken (adrien/nmr-interpreter/src/nmr/eval/evaluate.py\", line 246, in evaluate\n    for ); new ideas: Use coupling constants to decide E/Z and cis/trans stereochemistry, Start from the formula's atoms and sharpen the whole bond map at once, Train a chemical editor that rewires near-miss isomers to match the spectrum",
       "2026-12-31T14:48:43 stopped: reached the 1 cycles asked for",
@@ -18,14 +18,15 @@
       "2026-12-31T20:41:43 model: no_proposal_20261231-203321: broken (agy did not answer with JSON: (no output))",
       "2026-12-31T21:53:22 crossover: roughed_scaffold_aliphatic_gnn_elucidator: scored",
       "2026-12-31T22:23:58 model: heldout_calibrated_gnn_elucidator: scored",
-      "2026-12-31T23:23:39 crossover: roughed_stage4_scaffold_aliph_gnn_elucidator: scored"
+      "2026-12-31T23:23:39 crossover: roughed_stage4_scaffold_aliph_gnn_elucidator: scored",
+      "2026-12-31T23:31:31 harness: harness change 20261231-233128-record_per_phase_timings_in_notebook_ent passed review and is waiting for Adrien; nothing was applied"
     ],
     "ideas_added": 3,
     "last_error": null,
-    "last_kind": "crossover",
-    "last_step_at": "2026-12-31T23:23:39",
+    "last_kind": "harness",
+    "last_step_at": "2026-12-31T23:31:31",
     "model_runs": 9,
-    "proposals_accepted": 0,
+    "proposals_accepted": 1,
     "quota_pauses": 0,
     "quota_resets_at": null,
     "scored_runs": 7,
@@ -35,7 +36,8 @@
   },
   "harness_proposals_waiting_for_adrien": [
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
-    "20261229-161354-repair_rejected_or_crashing_models_once"
+    "20261229-161354-repair_rejected_or_crashing_models_once",
+    "20261231-233128-record_per_phase_timings_in_notebook_ent"
   ],
   "ideas_waiting_from_adrien": 3,
   "ideas_waiting_from_researcher": 3,
@@ -186,5 +188,5 @@
     "heldout_calibrated_gnn_elucidator",
     "roughed_stage4_scaffold_aliph_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T23:23:39+0100"
+  "written_at": "2026-12-31T23:31:31+0100"
 }
