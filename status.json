@@ -2,29 +2,34 @@
   "best_model": "roughed_up_spectra_gnn_elucidator",
   "best_score": 0.376818,
   "best_top5_2d": 0.37625,
-  "driver": {},
+  "driver": {
+    "cycles": 1,
+    "failure_streak": 1,
+    "harness_runs": 0,
+    "history": [
+      "2026-12-31T14:48:32 model: peak_hcount_first_gnn_elucidator: broken (adrien/nmr-interpreter/src/nmr/eval/evaluate.py\", line 246, in evaluate\n    for ); new ideas: Use coupling constants to decide E/Z and cis/trans stereochemistry, Start from the formula's atoms and sharpen the whole bond map at once, Train a chemical editor that rewires near-miss isomers to match the spectrum"
+    ],
+    "ideas_added": 3,
+    "last_error": null,
+    "last_kind": "model",
+    "last_step_at": "2026-12-31T14:48:32",
+    "model_runs": 1,
+    "proposals_accepted": 0,
+    "quota_pauses": 0,
+    "quota_resets_at": null,
+    "scored_runs": 0,
+    "started": "2026-12-31T14:14:01",
+    "stop_reason": null,
+    "stopped_at": null
+  },
   "harness_proposals_waiting_for_adrien": [
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
     "20261229-161354-repair_rejected_or_crashing_models_once"
   ],
   "ideas_waiting_from_adrien": 8,
-  "ideas_waiting_from_researcher": 0,
+  "ideas_waiting_from_researcher": 3,
   "niches_filled": 10,
   "recent": [
-    {
-      "error": null,
-      "model": "spectral_bank_mult_emd_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261227-155244",
-      "score": 0.375566,
-      "seconds": 10358.1,
-      "status": "scored",
-      "top5_2d": 0.375
-    },
     {
       "error": "antigravity:gemini-4-neon is out of quota for this window: ur subscription to increase your limits. Resets in 44h19m17s.\",\"status\":\"RESOURCE_EXHAUSTED\",\"error_\u2026",
       "model": "no_proposal_20261227-184702",
@@ -106,12 +111,26 @@
       "seconds": 4512.2,
       "status": "scored",
       "top5_2d": 0.372
+    },
+    {
+      "error": "adrien/nmr-interpreter/src/nmr/eval/evaluate.py\", line 246, in evaluate\n    for record, candidates in _batched_predictions(\n                              ^^^^^^^^^^^^^^^^^^^^^\n  File \"~/nmr-interpreter/src/nmr/eval/evaluate.py\", line 183, in _batched_predictions\n    answers = batch([r.spectrum for r in chunk], top_k=top_k)\n              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nRuntimeError: Pre-condition Violation\n\tattempt to add self-bond\n\tViolation occurred on line 506 in file Code/GraphMol/RWMol.cpp\n\tFailed Expression: atomIdx1 != atomIdx2\n\tRDKIT: 2026.09.3\n\tBOOST: 1_85\n\n",
+      "model": "peak_hcount_first_gnn_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20261231-141401",
+      "score": null,
+      "seconds": 2006.4,
+      "status": "broken",
+      "top5_2d": null
     }
   ],
-  "runs_broken": 10,
+  "runs_broken": 11,
   "runs_rejected": 2,
   "runs_scored": 23,
-  "runs_total": 39,
+  "runs_total": 40,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -134,5 +153,5 @@
     "proton_env_shifts_only_gnn_elucidator",
     "roughed_up_spectra_gnn_elucidator"
   ],
-  "written_at": "2026-12-31T02:14:45+0100"
+  "written_at": "2026-12-31T14:48:32+0100"
 }
