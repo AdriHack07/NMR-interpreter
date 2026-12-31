@@ -1,18 +1,3 @@
-    trial 0: 0.5247 {'learning_rate': 0.003543298236540206, 'gnn_clip_weight': 1.5506325564606938, 'colbert_weight': 1.1616580256429863, 'fwd_emd_weight': 3.190394864697207, 'tight_falsify_weight': 0.5118273996694523}
-    trial 1: 0.5174 {'learning_rate': 0.003693982533109626, 'gnn_clip_weight': 1.3563110478838847, 'colbert_weight': 1.3350638004692479, 'fwd_emd_weight': 3.5672964844509263, 'tight_falsify_weight': 0.49172075941288884}
-    trial 2: 0.5321 {'learning_rate': 0.003932463126485664, 'gnn_clip_weight': 1.4202264438270331, 'colbert_weight': 1.1408267366563594, 'fwd_emd_weight': 3.533036974463395, 'tight_falsify_weight': 0.33551802909894346}
-    trial 3: 0.5154 {'learning_rate': 0.002906639212202551, 'gnn_clip_weight': 1.0641528782082281, 'colbert_weight': 1.2995719073287628, 'fwd_emd_weight': 3.4003410758548656, 'tight_falsify_weight': 0.7350060741234096}
-    trial 4: 0.5214 {'learning_rate': 0.004260738003259443, 'gnn_clip_weight': 1.6094109949517066, 'colbert_weight': 1.0768876173517592, 'fwd_emd_weight': 3.40247625865781, 'tight_falsify_weight': 0.3591372129344666}
-    trial 5: 0.5207 {'learning_rate': 0.0036845290781318866, 'gnn_clip_weight': 1.1503473011863325, 'colbert_weight': 1.3668013502297502, 'fwd_emd_weight': 3.169663489575065, 'tight_falsify_weight': 0.5073309699952617}
-  best on validation: 0.5321 (optuna)
-  scoring on 4000 of the 38918 frozen test spectra
-  regional_atomcount_gnn_elucidator: scored in 13337s
-  status pushed to research-status (6e284e78)
-run 2 of 6 (antigravity:gemini-4-neon)
-  tuning 5 hyperparameters on 4070 validation spectra
-    trial 0: 0.5334 {'learning_rate': 0.0036553310021143768, 'gnn_clip_weight': 1.5648730881420727, 'colbert_weight': 1.2315198568394041, 'fwd_emd_weight': 3.390394864697207, 'tight_falsify_weight': 0.5148812076958962}
-    trial 1: 0.5334 {'learning_rate': 0.0037853408484549746, 'gnn_clip_weight': 1.3844316873207503, 'colbert_weight': 1.3904751504301438, 'fwd_emd_weight': 3.767296484450926, 'tight_falsify_weight': 0.49638309865985775}
-    trial 2: 0.5194 {'learning_rate': 0.003989378550349069, 'gnn_clip_weight': 1.443781697839388, 'colbert_weight': 1.2124245086016627, 'fwd_emd_weight': 3.7330369744633947, 'tight_falsify_weight': 0.352676586771028}
     trial 3: 0.5281 {'learning_rate': 0.003095591723493368, 'gnn_clip_weight': 1.1131419583362119, 'colbert_weight': 1.357940915051366, 'fwd_emd_weight': 3.6003410758548653, 'tight_falsify_weight': 0.7202055881935369}
     trial 4: 0.5180 {'learning_rate': 0.004267028005434105, 'gnn_clip_weight': 1.6194530667408704, 'colbert_weight': 1.1538136492391124, 'fwd_emd_weight': 3.6024762586578096, 'tight_falsify_weight': 0.3744062358997093}
     trial 5: 0.5180 {'learning_rate': 0.003777209864183565, 'gnn_clip_weight': 1.1931796368158802, 'colbert_weight': 1.419567904377271, 'fwd_emd_weight': 3.3696634895750646, 'tight_falsify_weight': 0.5107444923956409}
@@ -298,3 +283,18 @@ driver started; 5 cycles already in the notebook. Stop it with Ctrl-C.
 cycle 6 (harness run, antigravity:gemini-4-neon)
   harness change 20261231-203313-record_per_phase_timings_for_every_run rejected: the patch does not apply: error: corrupt patch at /var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/harness-review-6a9r35
   cycle done in 482s
+  status pushed to research-status (64bfe722)
+
+cycle 7 (model run, antigravity:gemini-4-neon)
+  working on your idea: Say how sure it is, for each of the five guesses
+
+===== started 2026-12-31 20:39:44 =====
+  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
+  scorer: v3 (sanity filter on)
+  scoring on 1 frozen test spectra
+  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-74/test_cli_crossover_invokes_loo0/results/predictions/20261231-203944-cli_child_test_model.jsonl
+cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
+  no usable proposal: agy did not answer with JSON: (no output)
+  your idea stays in the inbox: Say how sure it is, for each of the five guesses
+  no_proposal_20261231-203321: broken (agy did not answer with JSON: (no output))
+  cycle done in 502s

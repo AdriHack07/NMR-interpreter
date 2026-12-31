@@ -1,10 +1,10 @@
 # Research loop status
 
-Written 2026-12-31T20:33:14+0100 on Adrien's machine.
+Written 2026-12-31T20:41:43+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 45 runs so far, 28 of them scored (2 rejected, 11 broken).
+- 46 runs so far, 28 of them scored (2 rejected, 12 broken).
 - Best top-5 (2D) on the frozen test set: 40.77%, by `pool_4models`.
 - Niches with a scored model: 12.
 - Ideas waiting: 4 of Adrien's, 3 of the researcher's own.
@@ -13,9 +13,9 @@ Written 2026-12-31T20:33:14+0100 on Adrien's machine.
 
 ## The driver
 
-- Cycles completed: 6 (5 model runs, 1 harness runs).
-- Started: 2026-12-31T14:14:01; last step finished: 2026-12-31T20:33:14.
-- Failures in a row right now: 1.
+- Cycles completed: 7 (6 model runs, 1 harness runs).
+- Started: 2026-12-31T14:14:01; last step finished: 2026-12-31T20:41:43.
+- Failures in a row right now: 2.
 - Times it waited for quota: 0.
 
 ## Best models
@@ -28,6 +28,7 @@ Written 2026-12-31T20:33:14+0100 on Adrien's machine.
 
 ## The last few runs
 
+- `no_proposal_20261231-203321`: broken in 502s — agy did not answer with JSON: (no output)
 - `peak_curve_dualview_gnn_elucidator`: scored in 2158s — top5_2d=0.088, score=0.0881
 - `pool_4models`: scored in 11s — top5_2d=0.408, score=0.4084
 - `forward_verified_cycle_gnn_elucidator`: scored in 2454s — top5_2d=0.269, score=0.2692
@@ -36,7 +37,6 @@ Written 2026-12-31T20:33:14+0100 on Adrien's machine.
 - `peak_hcount_first_gnn_elucidator`: broken in 2006s — adrien/nmr-interpreter/src/nmr/eval/evaluate.py", line 246, in evaluate
     for record, candidates in _batched_predictio
 - `roughed_up_spectra_gnn_elucidator`: scored in 4512s — top5_2d=0.372, score=0.3726
-- `proton_env_shifts_only_gnn_elucidator`: scored in 4652s — top5_2d=0.267, score=0.2677
 
 ---
 
