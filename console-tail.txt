@@ -1,15 +1,3 @@
-  scorer: v3 (sanity filter on)
-  tuning 7 hyperparameters on 4070 validation spectra (up to 6 trials, budget 1200s)
-~/nmr-interpreter/src/nmr/models/experiments/hammett_falsify_ctx_gnn_elucidator.py:650: UserWarning: Sparse invariant checks are implicitly disabled. Memory errors (e.g. SEGFAULT) will occur when operating on a sparse tensor which violates the invariants, but checks incur performance overhead. To silence this warning, explicitly opt in or out. See `torch.sparse.check_sparse_tensor_invariants.__doc__` for guidance.  (Triggered internally at ~/work/pytorch/pytorch/aten/src/ATen/Context.cpp:960.)
-  return torch.sparse_csr_tensor(
-    trial 0: 0.5040 {'learning_rate': 0.003666240108502143, 'gnn_clip_weight': 1.5218352148675887, 'colbert_weight': 1.1911053504286575, 'fwd_emd_weight': 3.354174068947983, 'aliph_sub_weight': 0.48946191973556186, 'topo_weight': 0.24334305809066498, 'aliph_slot_margin': 0.21251046535152313}
-  best on validation: 0.5040 (optuna, 1/6 trials in 1339s, stopped at budget)
-  scoring on 4000 of the 38918 frozen test spectra
-  saved guesses: ~/nmr-interpreter/results/predictions/20261230-221500-scaffold_piecewise_aliphatic_gnn_elucidator.jsonl
-  report for you: ~/nmr-interpreter/ideas/reports/20261230-223933-go-after-the-big-molecules-that-is-where-nearly-all-the-miss.md
-  scaffold_piecewise_aliphatic_gnn_elucidator: scored in 5212s
-  status pushed to research-status (631ffe67)
-run 2 of 6 (antigravity:gemini-4-neon)
   working on your idea: A model that works from proton environments alone, not from integrations
   scorer: v3 (sanity filter on)
   tuning 4 hyperparameters on 4070 validation spectra (up to 6 trials, budget 1200s)
@@ -298,3 +286,15 @@ cycle 14 (model run, antigravity:gemini-4-neon)
   report for you: ~/nmr-interpreter/ideas/reports/20270101-013000-one-model-that-reads-the-spectrum-several-ways-at-once-and-p.md
   tri_reading_consensus_pool_elucidator: scored
   cycle done in 2486s
+  status pushed to research-status (99997761)
+
+cycle 15 (crossover run, antigravity:gemini-4-neon)
+  cross-breeding roughed_up_spectra_gnn_elucidator (0.3726) + scaffold_piecewise_aliphatic_gnn_elucidator (0.3568)
+  scorer: v3 (sanity filter on)
+  tuning 4 hyperparameters on 4070 validation spectra (up to 3 trials, budget 600s)
+    trial 0: 0.4206 {'learning_rate': 0.0034845099642132715, 'merge_max_ppm': 0.19151893663724195, 'aliph_sub_weight': 0.18082901282149316, 'scaf_aliph_budget': 31}
+  best on validation: 0.4206 (optuna, 1/3 trials in 741s, stopped at budget)
+  scoring on 4000 of the 38918 frozen test spectra
+  saved guesses: ~/nmr-interpreter/results/predictions/20270101-015341-roughed_beam_scaffold_aliph_elucidator.jsonl
+  roughed_beam_scaffold_aliph_elucidator: scored
+  cycle done in 3280s
