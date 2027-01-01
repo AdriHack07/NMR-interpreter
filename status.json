@@ -3,9 +3,9 @@
   "best_score": 0.416859,
   "best_top5_2d": 0.41625,
   "driver": {
-    "cycles": 15,
+    "cycles": 16,
     "failure_streak": 0,
-    "harness_runs": 2,
+    "harness_runs": 3,
     "history": [
       "2026-12-31T14:48:32 model: peak_hcount_first_gnn_elucidator: broken (adrien/nmr-interpreter/src/nmr/eval/evaluate.py\", line 246, in evaluate\n    for ); new ideas: Use coupling constants to decide E/Z and cis/trans stereochemistry, Start from the formula's atoms and sharpen the whole bond map at once, Train a chemical editor that rewires near-miss isomers to match the spectrum",
       "2026-12-31T14:48:43 stopped: reached the 1 cycles asked for",
@@ -23,14 +23,15 @@
       "2027-01-01T00:04:23 model: self_trained_pseudo_gnn_elucidator: scored",
       "2027-01-01T01:11:41 crossover: roughed_anchored_aliphatic_scaffold_elucidator: scored",
       "2027-01-01T01:53:21 model: tri_reading_consensus_pool_elucidator: scored",
-      "2027-01-01T02:48:19 crossover: roughed_beam_scaffold_aliph_elucidator: scored"
+      "2027-01-01T02:48:19 crossover: roughed_beam_scaffold_aliph_elucidator: scored",
+      "2027-01-01T02:57:54 harness: harness change 20270101-025749-record_per_phase_timings_for_every_run passed review and is waiting for Adrien; nothing was applied"
     ],
     "ideas_added": 3,
     "last_error": null,
-    "last_kind": "crossover",
-    "last_step_at": "2027-01-01T02:48:19",
+    "last_kind": "harness",
+    "last_step_at": "2027-01-01T02:57:54",
     "model_runs": 13,
-    "proposals_accepted": 1,
+    "proposals_accepted": 2,
     "quota_pauses": 0,
     "quota_resets_at": null,
     "scored_runs": 11,
@@ -41,7 +42,8 @@
   "harness_proposals_waiting_for_adrien": [
     "20261229-153841-add_crossover_run_to_cross_breed_top_mod",
     "20261229-161354-repair_rejected_or_crashing_models_once",
-    "20261231-233128-record_per_phase_timings_in_notebook_ent"
+    "20261231-233128-record_per_phase_timings_in_notebook_ent",
+    "20270101-025749-record_per_phase_timings_for_every_run"
   ],
   "ideas_waiting_from_adrien": 1,
   "ideas_waiting_from_researcher": 3,
@@ -200,5 +202,5 @@
     "tri_reading_consensus_pool_elucidator",
     "roughed_beam_scaffold_aliph_elucidator"
   ],
-  "written_at": "2027-01-01T02:48:19+0100"
+  "written_at": "2027-01-01T02:57:54+0100"
 }

@@ -1,8 +1,3 @@
-  working on your idea: A model that works from proton environments alone, not from integrations
-  scorer: v3 (sanity filter on)
-  tuning 4 hyperparameters on 4070 validation spectra (up to 6 trials, budget 1200s)
-    trial 0: 0.3312 {'learning_rate': 0.0036084300762191397, 'gnn_clip_weight': 1.6433541515048307, 'colbert_weight': 1.251381688035822, 'fwd_emd_weight': 3.144883182996897}
-  best on validation: 0.3312 (optuna, 1/6 trials in 1134s, stopped at budget)
   scoring on 4000 of the 38918 frozen test spectra
   saved guesses: ~/nmr-interpreter/results/predictions/20261230-234156-proton_env_shifts_only_gnn_elucidator.jsonl
   report for you: ~/nmr-interpreter/ideas/reports/20261231-000904-a-model-that-works-from-proton-environments-alone-not-from-i.md
@@ -298,3 +293,8 @@ cycle 15 (crossover run, antigravity:gemini-4-neon)
   saved guesses: ~/nmr-interpreter/results/predictions/20270101-015341-roughed_beam_scaffold_aliph_elucidator.jsonl
   roughed_beam_scaffold_aliph_elucidator: scored
   cycle done in 3280s
+  status pushed to research-status (b55914d3)
+
+cycle 16 (harness run, antigravity:gemini-4-neon)
+  harness change 20270101-025749-record_per_phase_timings_for_every_run passed review and is waiting for Adrien; nothing was applied
+  cycle done in 560s
