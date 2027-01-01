@@ -3,7 +3,7 @@
   "best_score": 0.416859,
   "best_top5_2d": 0.41625,
   "driver": {
-    "cycles": 12,
+    "cycles": 13,
     "failure_streak": 0,
     "harness_runs": 2,
     "history": [
@@ -20,17 +20,18 @@
       "2026-12-31T22:23:58 model: heldout_calibrated_gnn_elucidator: scored",
       "2026-12-31T23:23:39 crossover: roughed_stage4_scaffold_aliph_gnn_elucidator: scored",
       "2026-12-31T23:31:31 harness: harness change 20261231-233128-record_per_phase_timings_in_notebook_ent passed review and is waiting for Adrien; nothing was applied",
-      "2027-01-01T00:04:23 model: self_trained_pseudo_gnn_elucidator: scored"
+      "2027-01-01T00:04:23 model: self_trained_pseudo_gnn_elucidator: scored",
+      "2027-01-01T01:11:41 crossover: roughed_anchored_aliphatic_scaffold_elucidator: scored"
     ],
     "ideas_added": 3,
     "last_error": null,
-    "last_kind": "model",
-    "last_step_at": "2027-01-01T00:04:23",
-    "model_runs": 10,
+    "last_kind": "crossover",
+    "last_step_at": "2027-01-01T01:11:41",
+    "model_runs": 11,
     "proposals_accepted": 1,
     "quota_pauses": 0,
     "quota_resets_at": null,
-    "scored_runs": 8,
+    "scored_runs": 9,
     "started": "2026-12-31T14:14:01",
     "stop_reason": null,
     "stopped_at": null
@@ -44,20 +45,6 @@
   "ideas_waiting_from_researcher": 3,
   "niches_filled": 12,
   "recent": [
-    {
-      "error": null,
-      "model": "peak_curve_dualview_gnn_elucidator",
-      "niche": [
-        "rich_peak_graph",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261231-184535",
-      "score": 0.088069,
-      "seconds": 2157.9,
-      "status": "scored",
-      "top5_2d": 0.08775
-    },
     {
       "error": "agy did not answer with JSON: (no output)",
       "model": "no_proposal_20261231-203321",
@@ -151,12 +138,26 @@
       "seconds": 1958.4,
       "status": "scored",
       "top5_2d": 0.16475
+    },
+    {
+      "error": null,
+      "model": "roughed_anchored_aliphatic_scaffold_elucidator",
+      "niche": [
+        "peak_set",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20270101-000440",
+      "score": 0.32154,
+      "seconds": 4021.1,
+      "status": "scored",
+      "top5_2d": 0.321
     }
   ],
   "runs_broken": 12,
   "runs_rejected": 2,
-  "runs_scored": 34,
-  "runs_total": 52,
+  "runs_scored": 35,
+  "runs_total": 53,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -188,7 +189,8 @@
     "roughed_scaffold_aliphatic_gnn_elucidator",
     "heldout_calibrated_gnn_elucidator",
     "roughed_stage4_scaffold_aliph_gnn_elucidator",
-    "self_trained_pseudo_gnn_elucidator"
+    "self_trained_pseudo_gnn_elucidator",
+    "roughed_anchored_aliphatic_scaffold_elucidator"
   ],
-  "written_at": "2027-01-01T00:04:23+0100"
+  "written_at": "2027-01-01T01:11:41+0100"
 }

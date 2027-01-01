@@ -1,17 +1,3 @@
-===== started 2026-12-29 16:37:44 =====
-  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
-  scorer: v3 (sanity filter on)
-  scoring on 1 frozen test spectra
-  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-53/test_cli_crossover_invokes_loo0/results/predictions/20261229-163744-cli_child_test_model.jsonl
-cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
-
-===== started 2026-12-29 16:53:23 =====
-  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
-  scorer: v3 (sanity filter on)
-  scoring on 1 frozen test spectra
-  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-55/test_cli_crossover_invokes_loo0/results/predictions/20261229-165323-cli_child_test_model.jsonl
-cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
-  out of quota: antigravity:gemini-4-neon is out of quota for this window: our subscription to increase your limits. Resets in 1h29m24s.","status":"RESOURCE_EXHAUSTED","error_…
   the quota comes back at 18:32 (1.5 h from now)
   your idea stays in the inbox: Go after the big molecules — that is where nearly all the misses are
   stopping the batch: 6 of 6 runs not started. Nothing was recorded for them and no idea was used.
@@ -298,3 +284,17 @@ cycle 12 (model run, antigravity:gemini-4-neon)
   report for you: ~/nmr-interpreter/ideas/reports/20261231-234847-let-it-learn-from-its-own-confident-answers.md
   self_trained_pseudo_gnn_elucidator: scored
   cycle done in 1959s
+  status pushed to research-status (7083665d)
+
+cycle 13 (crossover run, antigravity:gemini-4-neon)
+  cross-breeding roughed_up_spectra_gnn_elucidator (0.3726) + scaffold_piecewise_aliphatic_gnn_elucidator (0.3568)
+  pre-flight broken: smoke test failed: pectrum, top_k=5) ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^ File "~/nmr-interpreter/src/nmr/models/experiments/hammett_falsify_ctx_gn…
+  requesting surgical repair (1/1)
+  scorer: v3 (sanity filter on)
+  tuning 4 hyperparameters on 4070 validation spectra (up to 3 trials, budget 600s)
+    trial 0: 0.4173 {'aliph_sub_weight': 0.2695254015709299, 'chem_consistency_weight': 0.22025302258427742, 'r4_delta_scale': 0.9924870384644796, 'scaf_margin': 0.10263014110947245}
+  best on validation: 0.4173 (optuna, 1/3 trials in 767s, stopped at budget)
+  scoring on 4000 of the 38918 frozen test spectra
+  saved guesses: ~/nmr-interpreter/results/predictions/20270101-000440-roughed_anchored_aliphatic_scaffold_elucidator.jsonl
+  roughed_anchored_aliphatic_scaffold_elucidator: scored
+  cycle done in 4024s
