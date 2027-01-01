@@ -1,11 +1,3 @@
-  scoring on 4000 of the 38918 frozen test spectra
-  saved guesses: ~/nmr-interpreter/results/predictions/20261230-234156-proton_env_shifts_only_gnn_elucidator.jsonl
-  report for you: ~/nmr-interpreter/ideas/reports/20261231-000904-a-model-that-works-from-proton-environments-alone-not-from-i.md
-  proton_env_shifts_only_gnn_elucidator: scored in 4652s
-  status pushed to research-status (c53ff8be)
-run 3 of 6 (antigravity:gemini-4-neon)
-  working on your idea: Train on roughed-up copies of the clean spectra
-
 ===== started 2026-12-31 01:08:38 =====
   cross-breeding p_alpha (0.3005) + p_beta (0.2505)
   scorer: v3 (sanity filter on)
@@ -298,3 +290,11 @@ cycle 15 (crossover run, antigravity:gemini-4-neon)
 cycle 16 (harness run, antigravity:gemini-4-neon)
   harness change 20270101-025749-record_per_phase_timings_for_every_run passed review and is waiting for Adrien; nothing was applied
   cycle done in 560s
+  status pushed to research-status (ed773681)
+
+cycle 17 (model run, antigravity:gemini-4-neon)
+  working on your idea: Grow a spectrum simulator the whole project can use as a judge
+  out of quota: antigravity:gemini-4-neon is out of quota for this window: our subscription to increase your limits. Resets in 108h8m49s.","status":"RESOURCE_EXHAUSTED","error…
+  the quota comes back at 15:21 on Tue 05 Jan (108.1 h from now)
+  your idea stays in the inbox: Grow a spectrum simulator the whole project can use as a judge
+  out of quota until 15:21 on Tue 05 Jan (108.1 h from now). Waiting until then; nothing is lost.

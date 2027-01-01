@@ -1,6 +1,6 @@
 # Research loop status
 
-Written 2027-01-01T02:57:54+0100 on Adrien's machine.
+Written 2027-01-01T03:12:31+0100 on Adrien's machine.
 
 ## Where it stands
 
@@ -16,7 +16,9 @@ Written 2027-01-01T02:57:54+0100 on Adrien's machine.
 - Cycles completed: 16 (13 model runs, 3 harness runs).
 - Started: 2026-12-31T14:14:01; last step finished: 2027-01-01T02:57:54.
 - Failures in a row right now: 0.
-- Times it waited for quota: 0.
+- Times it waited for quota: 1.
+- **Waiting for quota** right now; it comes back at 2027-01-05T15:21:20. Out of quota is not a failure: no run was recorded and no idea was used.
+- Last error it survived: out of quota: antigravity:gemini-4-neon is out of quota for this window: our subscription to increase your limits. Resets in 108h8m49s.","status":"RESOURCE_EXHAUSTED","error_code":429,"code_kind":"http","retryable…
 
 ## Best models
 

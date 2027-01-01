@@ -24,16 +24,17 @@
       "2027-01-01T01:11:41 crossover: roughed_anchored_aliphatic_scaffold_elucidator: scored",
       "2027-01-01T01:53:21 model: tri_reading_consensus_pool_elucidator: scored",
       "2027-01-01T02:48:19 crossover: roughed_beam_scaffold_aliph_elucidator: scored",
-      "2027-01-01T02:57:54 harness: harness change 20270101-025749-record_per_phase_timings_for_every_run passed review and is waiting for Adrien; nothing was applied"
+      "2027-01-01T02:57:54 harness: harness change 20270101-025749-record_per_phase_timings_for_every_run passed review and is waiting for Adrien; nothing was applied",
+      "2027-01-01T03:12:31 out of quota until 2027-01-05T15:21:20"
     ],
     "ideas_added": 3,
-    "last_error": null,
+    "last_error": "out of quota: antigravity:gemini-4-neon is out of quota for this window: our subscription to increase your limits. Resets in 108h8m49s.\",\"status\":\"RESOURCE_EXHAUSTED\",\"error_code\":429,\"code_kind\":\"http\",\"retryable\u2026",
     "last_kind": "harness",
     "last_step_at": "2027-01-01T02:57:54",
     "model_runs": 13,
     "proposals_accepted": 2,
-    "quota_pauses": 0,
-    "quota_resets_at": null,
+    "quota_pauses": 1,
+    "quota_resets_at": "2027-01-05T15:21:20",
     "scored_runs": 11,
     "started": "2026-12-31T14:14:01",
     "stop_reason": null,
@@ -202,5 +203,5 @@
     "tri_reading_consensus_pool_elucidator",
     "roughed_beam_scaffold_aliph_elucidator"
   ],
-  "written_at": "2027-01-01T02:57:54+0100"
+  "written_at": "2027-01-01T03:12:31+0100"
 }
