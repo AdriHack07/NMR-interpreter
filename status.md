@@ -1,20 +1,20 @@
 # Research loop status
 
-Written 2027-01-01T01:11:41+0100 on Adrien's machine.
+Written 2027-01-01T01:53:21+0100 on Adrien's machine.
 
 ## Where it stands
 
-- 53 runs so far, 35 of them scored (2 rejected, 12 broken).
+- 54 runs so far, 36 of them scored (2 rejected, 12 broken).
 - Best top-5 (2D) on the frozen test set: 41.62%, by `pool_5models_chem_fe`.
 - Niches with a scored model: 12.
-- Ideas waiting: 2 of Adrien's, 3 of the researcher's own.
+- Ideas waiting: 1 of Adrien's, 3 of the researcher's own.
 - **Waiting for Adrien:** harness changes `20261229-153841-add_crossover_run_to_cross_breed_top_mod`, `20261229-161354-repair_rejected_or_crashing_models_once`, `20261231-233128-record_per_phase_timings_in_notebook_ent` passed review and have not been applied. Nothing applies itself.
 - Scored on a sample only, worth confirming on the whole test set: `j_coupling_graph_generator`, `spectral_patch_selfies_transformer`, `lorentzian_multichannel_beam_elucidator`, `j_bias_peak_transformer_elucidator`, `spin_verified_crossover_elucidator`, `rag_motif_seq2seq_elucidator`
 
 ## The driver
 
-- Cycles completed: 13 (11 model runs, 2 harness runs).
-- Started: 2026-12-31T14:14:01; last step finished: 2027-01-01T01:11:41.
+- Cycles completed: 14 (12 model runs, 2 harness runs).
+- Started: 2026-12-31T14:14:01; last step finished: 2027-01-01T01:53:21.
 - Failures in a row right now: 0.
 - Times it waited for quota: 0.
 
@@ -28,6 +28,7 @@ Written 2027-01-01T01:11:41+0100 on Adrien's machine.
 
 ## The last few runs
 
+- `tri_reading_consensus_pool_elucidator`: scored in 2484s — top5_2d=0.035, score=0.0355
 - `roughed_anchored_aliphatic_scaffold_elucidator`: scored in 4021s — top5_2d=0.321, score=0.3215
 - `self_trained_pseudo_gnn_elucidator`: scored in 1958s — top5_2d=0.165, score=0.1651
 - `roughed_stage4_scaffold_aliph_gnn_elucidator`: scored in 3568s — top5_2d=0.333, score=0.3330
@@ -35,7 +36,6 @@ Written 2027-01-01T01:11:41+0100 on Adrien's machine.
 - `roughed_scaffold_aliphatic_gnn_elucidator`: scored in 4289s — top5_2d=0.333, score=0.3330
 - `pool_5models_chem_fe`: scored in 5s — top5_2d=0.416, score=0.4169
 - `chem_spin_band_gnn_elucidator`: scored in 3244s — top5_2d=0.354, score=0.3548
-- `no_proposal_20261231-203321`: broken in 502s — agy did not answer with JSON: (no output)
 
 ---
 
