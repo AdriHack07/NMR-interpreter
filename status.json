@@ -1,7 +1,7 @@
 {
-  "best_model": "pool_5models_chem_fe",
-  "best_score": 0.416859,
-  "best_top5_2d": 0.41625,
+  "best_model": "pool_diverse8_mps_shift",
+  "best_score": 0.426859,
+  "best_top5_2d": 0.42625,
   "driver": {
     "cycles": 16,
     "failure_streak": 0,
@@ -52,90 +52,6 @@
   "recent": [
     {
       "error": null,
-      "model": "pool_5models_chem_fe",
-      "niche": [
-        "pooled_predictions",
-        "smiles",
-        "ensemble"
-      ],
-      "run_id": "20261231-213449",
-      "score": 0.416859,
-      "seconds": 5.2,
-      "status": "scored",
-      "top5_2d": 0.41625
-    },
-    {
-      "error": null,
-      "model": "roughed_scaffold_aliphatic_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261231-204153",
-      "score": 0.333048,
-      "seconds": 4289.3,
-      "status": "scored",
-      "top5_2d": 0.3325
-    },
-    {
-      "error": null,
-      "model": "heldout_calibrated_gnn_elucidator",
-      "niche": [
-        "rich_peak_graph",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261231-215334",
-      "score": 0.122099,
-      "seconds": 1823.4,
-      "status": "scored",
-      "top5_2d": 0.12175
-    },
-    {
-      "error": null,
-      "model": "roughed_stage4_scaffold_aliph_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261231-222411",
-      "score": 0.333047,
-      "seconds": 3567.6,
-      "status": "scored",
-      "top5_2d": 0.3325
-    },
-    {
-      "error": null,
-      "model": "self_trained_pseudo_gnn_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20261231-233144",
-      "score": 0.16515,
-      "seconds": 1958.4,
-      "status": "scored",
-      "top5_2d": 0.16475
-    },
-    {
-      "error": null,
-      "model": "roughed_anchored_aliphatic_scaffold_elucidator",
-      "niche": [
-        "peak_set",
-        "smiles",
-        "hybrid"
-      ],
-      "run_id": "20270101-000440",
-      "score": 0.32154,
-      "seconds": 4021.1,
-      "status": "scored",
-      "top5_2d": 0.321
-    },
-    {
-      "error": null,
       "model": "tri_reading_consensus_pool_elucidator",
       "niche": [
         "rich_peak_graph",
@@ -161,12 +77,92 @@
       "seconds": 3277.4,
       "status": "scored",
       "top5_2d": 0.33725
+    },
+    {
+      "error": null,
+      "model": "pool_8models_v3",
+      "niche": [
+        "pooled_predictions",
+        "smiles",
+        "ensemble"
+      ],
+      "run_id": "20270102-111106",
+      "score": 0.404596,
+      "seconds": 12.6,
+      "status": "scored",
+      "top5_2d": 0.404
+    },
+    {
+      "error": null,
+      "model": "mps_clean_bank_chem_elucidator",
+      "niche": [
+        "rich_peak_graph",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20270102-111506",
+      "score": 0.395336,
+      "seconds": 3009.4,
+      "status": "scored",
+      "top5_2d": 0.39475
+    },
+    {
+      "error": null,
+      "model": "pool_diverse7_mps_chem",
+      "niche": [
+        "pooled_predictions",
+        "smiles",
+        "ensemble"
+      ],
+      "run_id": "20270102-120553",
+      "score": 0.422356,
+      "seconds": 12.1,
+      "status": "scored",
+      "top5_2d": 0.42175
+    },
+    {
+      "error": "TypeError: Proposal.__init__() got an unexpected keyword argument 'name'",
+      "model": "no_proposal_20270102-133457",
+      "niche": [],
+      "run_id": "20270102-133457",
+      "score": null,
+      "seconds": 0.0,
+      "status": "broken",
+      "top5_2d": null
+    },
+    {
+      "error": null,
+      "model": "mps_shift_generalizer_elucidator",
+      "niche": [
+        "rich_peak_graph",
+        "smiles",
+        "hybrid"
+      ],
+      "run_id": "20270102-133527",
+      "score": 0.378077,
+      "seconds": 2980.2,
+      "status": "scored",
+      "top5_2d": 0.3775
+    },
+    {
+      "error": null,
+      "model": "pool_diverse8_mps_shift",
+      "niche": [
+        "pooled_predictions",
+        "smiles",
+        "ensemble"
+      ],
+      "run_id": "20270102-145952",
+      "score": 0.426859,
+      "seconds": 12.1,
+      "status": "scored",
+      "top5_2d": 0.42625
     }
   ],
-  "runs_broken": 12,
+  "runs_broken": 13,
   "runs_rejected": 2,
-  "runs_scored": 37,
-  "runs_total": 55,
+  "runs_scored": 42,
+  "runs_total": 61,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -201,7 +197,12 @@
     "self_trained_pseudo_gnn_elucidator",
     "roughed_anchored_aliphatic_scaffold_elucidator",
     "tri_reading_consensus_pool_elucidator",
-    "roughed_beam_scaffold_aliph_elucidator"
+    "roughed_beam_scaffold_aliph_elucidator",
+    "pool_8models_v3",
+    "mps_clean_bank_chem_elucidator",
+    "pool_diverse7_mps_chem",
+    "mps_shift_generalizer_elucidator",
+    "pool_diverse8_mps_shift"
   ],
-  "written_at": "2027-01-01T03:12:31+0100"
+  "written_at": "2027-01-02T15:00:17+0100"
 }

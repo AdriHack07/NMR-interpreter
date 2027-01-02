@@ -1,39 +1,3 @@
-===== started 2026-12-31 01:08:38 =====
-  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
-  scorer: v3 (sanity filter on)
-  scoring on 1 frozen test spectra
-  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-57/test_cli_crossover_invokes_loo0/results/predictions/20261231-010838-cli_child_test_model.jsonl
-cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
-
-===== started 2026-12-31 01:18:42 =====
-  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
-  scorer: v3 (sanity filter on)
-  scoring on 1 frozen test spectra
-  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-60/test_cli_crossover_invokes_loo0/results/predictions/20261231-011842-cli_child_test_model.jsonl
-cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
-  scorer: v3 (sanity filter on)
-  tuning 6 hyperparameters on 4070 validation spectra (up to 6 trials, budget 1200s)
-    trial 0: 0.5287 {'learning_rate': 0.0036622112113419646, 'gnn_clip_weight': 1.5433541515048306, 'colbert_weight': 1.2212435192322397, 'fwd_emd_weight': 3.3814182280978278, 'tight_falsify_weight': 0.5067522757553947, 'merge_max_ppm': 0.18875364678399936}
-  best on validation: 0.5287 (optuna, 1/6 trials in 1133s, stopped at budget)
-  scoring on 4000 of the 38918 frozen test spectra
-  saved guesses: ~/nmr-interpreter/results/predictions/20261231-005933-roughed_up_spectra_gnn_elucidator.jsonl
-  report for you: ~/nmr-interpreter/ideas/reports/20261231-012219-train-on-roughed-up-copies-of-the-clean-spectra.md
-  roughed_up_spectra_gnn_elucidator: scored in 4513s
-  status pushed to research-status (51353f59)
-run 4 of 6 (antigravity:gemini-4-neon)
-  working on your idea: Work out how many hydrogens each peak stands for, before guessing a molecule
-  out of quota: antigravity:gemini-4-neon is out of quota for this window: e your subscription to increase your limits. Resets in 25m48s.","status":"RESOURCE_EXHAUSTED","error…
-  the quota comes back at 03:15 (0.4 h from now)
-  your idea stays in the inbox: Work out how many hydrogens each peak stands for, before guessing a molecule
-  stopping the batch: 3 of 6 runs not started. Nothing was recorded for them and no idea was used.
-
-3 of 3 runs produced a score
-  scaffold_piecewise_aliphatic_gnn_elucidator: top5=0.2620 tanimoto=0.550 (sample of 4000; confirm with --confirm scaffold_piecewise_aliphatic_gnn_elucidator)
-  proton_env_shifts_only_gnn_elucidator: top5=0.2072 tanimoto=0.476 (sample of 4000; confirm with --confirm proton_env_shifts_only_gnn_elucidator)
-  roughed_up_spectra_gnn_elucidator: top5=0.2717 tanimoto=0.560 (sample of 4000; confirm with --confirm roughed_up_spectra_gnn_elucidator)
-
-Out of quota, so the batch stopped with 3 of 6 runs not started. Nothing was recorded for them, no idea was used, and this is not a harness fault.
-The quota comes back at 03:15 (0.4 h from now). Ask for the rest then:
   python scripts/run_agent.py --runs 3 --researcher antigravity --search-sample 4000
 
 ===== started 2026-12-31 13:32:07 =====
@@ -298,3 +262,39 @@ cycle 17 (model run, antigravity:gemini-4-neon)
   the quota comes back at 15:21 on Tue 05 Jan (108.1 h from now)
   your idea stays in the inbox: Grow a spectrum simulator the whole project can use as a judge
   out of quota until 15:21 on Tue 05 Jan (108.1 h from now). Waiting until then; nothing is lost.
+  status pushed to research-status (b1489547)
+
+===== started 2027-01-02 11:11:06 =====
+  pooled 8 models across 4000 spectra (top-1 agreement 97.5%): ~/nmr-interpreter/results/predictions/20270102-111106-pool_8models_v3.jsonl
+  scorer: v3 (sanity filter on)
+  loaded 90826 extra training spectra from train_nmrbank.parquet
+  scoring pooled guesses pool_8models_v3 on 4000 of 38918 spectra
+pool_8models_v3: top5_2d=0.4040 top5=0.2965 tanimoto=0.591 on 4000 spectra (sample, not confirmed)
+
+===== started 2027-01-02 11:14:31 =====
+  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
+  scorer: v3 (sanity filter on)
+  scoring on 1 frozen test spectra
+  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-78/test_cli_crossover_invokes_loo0/results/predictions/20270102-111431-cli_child_test_model.jsonl
+cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
+
+===== started 2027-01-02 12:05:53 =====
+  pooled 7 models across 4000 spectra (top-1 agreement 93.8%): ~/nmr-interpreter/results/predictions/20270102-120553-pool_diverse7_mps_chem.jsonl
+  scorer: v3 (sanity filter on)
+  loaded 90826 extra training spectra from train_nmrbank.parquet
+  scoring pooled guesses pool_diverse7_mps_chem on 4000 of 38918 spectra
+pool_diverse7_mps_chem: top5_2d=0.4218 top5=0.3073 tanimoto=0.601 on 4000 spectra (sample, not confirmed)
+
+===== started 2027-01-02 13:23:49 =====
+  cross-breeding p_alpha (0.3005) + p_beta (0.2505)
+  scorer: v3 (sanity filter on)
+  scoring on 1 frozen test spectra
+  saved guesses: /private/var/folders/4r/6p6vw2vj1jj9553qrx112r280000gn/T/pytest-of-adrien/pytest-80/test_cli_crossover_invokes_loo0/results/predictions/20270102-132349-cli_child_test_model.jsonl
+cli_child_test_model: top5_2d=1.0000 top5=1.0000 tanimoto=1.000
+
+===== started 2027-01-02 14:59:52 =====
+  pooled 8 models across 4000 spectra (top-1 agreement 95.0%): ~/nmr-interpreter/results/predictions/20270102-145952-pool_diverse8_mps_shift.jsonl
+  scorer: v3 (sanity filter on)
+  loaded 90826 extra training spectra from train_nmrbank.parquet
+  scoring pooled guesses pool_diverse8_mps_shift on 4000 of 38918 spectra
+pool_diverse8_mps_shift: top5_2d=0.4263 top5=0.3098 tanimoto=0.603 on 4000 spectra (sample, not confirmed)
