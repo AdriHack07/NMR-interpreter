@@ -1,7 +1,7 @@
 {
-  "best_model": "moe_chem_routed_11experts",
-  "best_score": 0.432611,
-  "best_top5_2d": 0.432,
+  "best_model": "moe_chem_routed_12experts_genverif",
+  "best_score": 0.436364,
+  "best_top5_2d": 0.43575,
   "driver": {
     "cycles": 16,
     "failure_streak": 0,
@@ -50,30 +50,6 @@
   "ideas_waiting_from_researcher": 3,
   "niches_filled": 15,
   "recent": [
-    {
-      "error": null,
-      "model": "pool_diverse7_mps_chem",
-      "niche": [
-        "pooled_predictions",
-        "smiles",
-        "ensemble"
-      ],
-      "run_id": "20270102-120553",
-      "score": 0.422356,
-      "seconds": 12.1,
-      "status": "scored",
-      "top5_2d": 0.42175
-    },
-    {
-      "error": "TypeError: Proposal.__init__() got an unexpected keyword argument 'name'",
-      "model": "no_proposal_20270102-133457",
-      "niche": [],
-      "run_id": "20270102-133457",
-      "score": null,
-      "seconds": 0.0,
-      "status": "broken",
-      "top5_2d": null
-    },
     {
       "error": null,
       "model": "mps_shift_generalizer_elucidator",
@@ -157,12 +133,40 @@
       "seconds": 40.01,
       "status": "scored",
       "top5_2d": 0.432
+    },
+    {
+      "error": null,
+      "model": "mps_generate_and_verify_elucidator",
+      "niche": [
+        "rich_peak_graph",
+        "smiles",
+        "generative"
+      ],
+      "run_id": "20270102-173252",
+      "score": 0.302284,
+      "seconds": 895.9,
+      "status": "scored",
+      "top5_2d": 0.30175
+    },
+    {
+      "error": null,
+      "model": "moe_chem_routed_12experts_genverif",
+      "niche": [
+        "rich_peak_graph",
+        "smiles",
+        "moe"
+      ],
+      "run_id": "20270102-174957",
+      "score": 0.436364,
+      "seconds": 49.06,
+      "status": "scored",
+      "top5_2d": 0.43575
     }
   ],
   "runs_broken": 13,
   "runs_rejected": 2,
-  "runs_scored": 46,
-  "runs_total": 65,
+  "runs_scored": 48,
+  "runs_total": 67,
   "unconfirmed_models": [
     "j_coupling_graph_generator",
     "spectral_patch_selfies_transformer",
@@ -206,7 +210,9 @@
     "mps_multiscale_convnext_elucidator",
     "mps_formula_budget_seq2seq_generator",
     "mps_spin_graph_egat_elucidator",
-    "moe_chem_routed_11experts"
+    "moe_chem_routed_11experts",
+    "mps_generate_and_verify_elucidator",
+    "moe_chem_routed_12experts_genverif"
   ],
-  "written_at": "2027-01-02T17:27:14+0100"
+  "written_at": "2027-01-02T17:50:48+0100"
 }
